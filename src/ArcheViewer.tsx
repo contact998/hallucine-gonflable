@@ -16,17 +16,16 @@ import { eclairerStudio, reculPourBoite } from "./renduStudio.js";
  * canevas que le plan coté (`PlanArche`) montre. Les flancs gardent la teinte.
  *
  * Changer de taille ou d'habillage ne recharge RIEN : trois facteurs d'échelle
- * et deux textures. Changer de forme remonte la scène — mais seule la droite a
- * un modèle (`ARCHE_FORMES_MODELISEES`) : une autre forme dit « pas de 3D » par
- * `labelEchec`, et l'application montre le plan à la place.
+ * et deux textures pour le GLB. Les arches rectangulaires et à pieds sont
+ * construites aux cotes du catalogue, avec la même mise en scène.
  */
 import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { chargeurGLB } from "./chargeurGlb.js";
 import { FOND_SCENE, urlPersonne } from "./vue3d.js";
-import { archeModelisee, type GammeArche3D } from "./arche.js";
-import { chargerArcheGlb, poserTailleArche, type ArcheCharge } from "./archeGlb.js";
+import { archeVue3dDisponible, type GammeArche3D } from "./arche.js";
+import { chargerArcheGlb, creerArcheParametrique, poserTailleArche } from "./archeGlb.js";
 import { GROUPE_ARRIERE, GROUPE_AVANT, GROUPE_FLANC, matiereArche, preparerFacesArche } from "./archeFaces.js";
 import { composerFaceArche, type CotesArche } from "./archePlan.js";
 import { hexDeTeinte } from "./couleurs.js";
@@ -44,14 +43,16 @@ const AZIMUT_AVANT = THREE.MathUtils.degToRad(-24);
 const POLAIRE = THREE.MathUtils.degToRad(78);
 
 type Props = {
-  /** La forme — celle du catalogue CRM (`ArcheItem.forme`). Seule la droite
-   *  a un modèle ; les autres affichent `labelEchec`. */
+  /** La forme du catalogue CRM (`ArcheItem.forme`). */
   forme: GammeArche3D;
   /** Les trois cotes du catalogue, en mètres (`ArcheItem.*Cm / 100`), jamais
    *  écrites dans une page. */
   largeurM: number;
   hauteurM: number;
   profondeurM: number;
+  /** Longueur d’un tube au sol, pour les arches à pieds. */
+  longueurPiedsM?: number;
+  anglesDroits?: boolean;
   /** La teinte de fond — une clé de nuancier, lue par `hexDeTeinte`. Défaut :
    *  le blanc, la toile nue. */
   teinte?: string;
@@ -76,18 +77,20 @@ type Props = {
   libellesOutils?: { pleinEcran?: string; quitter?: string; imprimer?: string };
 };
 
+type Dimensions = { largeurM: number; hauteurM: number; profondeurM: number; longueurPiedsM?: number };
+
 type Outils = {
-  arche: ArcheCharge;
+  poser: (dim: Dimensions) => void;
   flanc: THREE.MeshStandardMaterial;
   avant: THREE.MeshStandardMaterial;
   arriere: THREE.MeshStandardMaterial;
   homme: THREE.Group;
   anisotropie: number;
-  cadrer: (dim: { largeurM: number; hauteurM: number; profondeurM: number }, face: "avant" | "arriere") => void;
+  cadrer: (dim: Dimensions, face: "avant" | "arriere") => void;
 };
 
 export default function ArcheViewer({
-  forme, largeurM, hauteurM, profondeurM, teinte = "blanc",
+  forme, largeurM, hauteurM, profondeurM, longueurPiedsM, anglesDroits = false, teinte = "blanc",
   visuelAvant = null, visuelArriere = null, face = "avant", silhouette = true,
   captureRef, labelChargement, labelEchec, labelReessayer, labelSansWebgl = LABEL_SANS_WEBGL, libellesOutils,
 }: Props) {
@@ -99,7 +102,8 @@ export default function ArcheViewer({
   /* Relancer après un échec : un compteur qui remonte la scène. */
   const [essai, setEssai] = useState(0);
   const outils = useRef<Outils | null>(null);
-  const modelisee = archeModelisee(forme);
+  const modelisee = archeVue3dDisponible(forme, longueurPiedsM);
+  const parametrique = forme === "pieds" || forme === "ronde" || forme === "demi" || anglesDroits;
 
   /* ── Mise en place : à chaque forme, et à chaque nouvel essai ────────── */
   useEffect(() => {
@@ -149,10 +153,10 @@ export default function ArcheViewer({
     orbite.enablePan = false;
     orbite.maxPolarAngle = Math.PI * 0.495; // jamais sous le sol
 
-    let dernier: { dim: { largeurM: number; hauteurM: number; profondeurM: number }; face: "avant" | "arriere" } | null = null;
+    let dernier: { dim: Dimensions; face: "avant" | "arriere" } | null = null;
     /* Cadrer DEPUIS l'azimut voulu, jamais tourner après coup : le recul dépend
        de la direction (leçon de l'arche du lounge, v0.58.12). */
-    const cadrer = (dim: { largeurM: number; hauteurM: number; profondeurM: number }, f: "avant" | "arriere") => {
+    const cadrer = (dim: Dimensions, f: "avant" | "arriere") => {
       dernier = { dim, face: f };
       const a = f === "avant" ? AZIMUT_AVANT : Math.PI + AZIMUT_AVANT;
       const direction = new THREE.Vector3(
@@ -160,9 +164,10 @@ export default function ArcheViewer({
       );
       const cible = new THREE.Vector3(0, 0, dim.hauteurM * 0.47);
       const demi = dim.largeurM / 2 + 0.3;
+      const profondeur = Math.max(dim.profondeurM, (dim.longueurPiedsM ?? 0) / 2);
       const boite = new THREE.Box3(
-        new THREE.Vector3(-demi, -dim.profondeurM, 0),
-        new THREE.Vector3(demi, dim.profondeurM, dim.hauteurM),
+        new THREE.Vector3(-demi, -profondeur, 0),
+        new THREE.Vector3(demi, profondeur, dim.hauteurM),
       );
       const rayon = reculPourBoite(boite, direction, cam.fov, cam.aspect);
       cam.position.copy(cible).addScaledVector(direction, rayon);
@@ -221,7 +226,17 @@ export default function ArcheViewer({
     let vivant = true;
     const loader = chargeurGLB();
 
-    const chargerArche = chargerArcheGlb(loader, forme).then((a) => {
+    let maquette: THREE.Group | undefined;
+    const retirerMaquette = () => {
+      if (!maquette) return;
+      const geometries = new Set<THREE.BufferGeometry>();
+      maquette.traverse((o) => {
+        if (o instanceof THREE.Mesh) geometries.add(o.geometry);
+      });
+      geometries.forEach((g) => g.dispose());
+      sc.remove(maquette);
+    };
+    const chargerArche = parametrique ? Promise.resolve(null) : chargerArcheGlb(loader, forme).then((a) => {
       preparerFacesArche(a.groupe, a.mesures);
       a.groupe.traverse((o) => {
         const maille = o as THREE.Mesh;
@@ -253,7 +268,19 @@ export default function ArcheViewer({
       .then(([a]) => {
         if (!vivant) return;
         outils.current = {
-          arche: a, flanc, avant, arriere, homme, cadrer,
+          poser: (dim) => {
+            if (a) {
+              poserTailleArche(a, dim);
+            } else {
+              const nouvelle = creerArcheParametrique(forme, dim, materiaux, {
+                anglesDroits, longueurPiedsM: forme === "pieds" ? dim.longueurPiedsM : undefined,
+              });
+              retirerMaquette();
+              maquette = nouvelle;
+              sc.add(maquette);
+            }
+          },
+          flanc, avant, arriere, homme, cadrer,
           anisotropie: rendu.capabilities.getMaxAnisotropy(),
         };
         setPret(true);
@@ -265,6 +292,7 @@ export default function ArcheViewer({
       cancelAnimationFrame(raf);
       ro.disconnect();
       orbite.dispose();
+      retirerMaquette();
       for (const m of [flanc, avant, arriere]) { m.map?.dispose(); m.dispose(); }
       libererRendu(rendu);
       rendu.domElement.remove();
@@ -275,14 +303,14 @@ export default function ArcheViewer({
     // Remonté à chaque FORME (un autre fichier) et à chaque nouvel essai, jamais
     // à chaque taille ni à chaque teinte : celles-là se rejouent plus bas.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [forme, essai]);
+  }, [forme, essai, modelisee, parametrique, anglesDroits]);
 
   /* ── La taille : trois facteurs d'échelle, puis le cadrage ──────────── */
   useEffect(() => {
     const o = outils.current;
     if (!pret || !o) return;
     try {
-      poserTailleArche(o.arche, { largeurM, hauteurM, profondeurM });
+      o.poser({ largeurM, hauteurM, profondeurM, longueurPiedsM });
     } catch {
       setEchec(true);
       return;
@@ -291,8 +319,8 @@ export default function ArcheViewer({
     /* Au milieu du passage, un pas en retrait de la face avant : dans le plan
        de l'arche, la perspective ne fausse pas la seule comparaison qui compte. */
     o.homme.position.set(-Math.min(0.6, largeurM / 8), 0, 0);
-    o.cadrer({ largeurM, hauteurM, profondeurM }, face);
-  }, [pret, largeurM, hauteurM, profondeurM, silhouette, face]);
+    o.cadrer({ largeurM, hauteurM, profondeurM, longueurPiedsM }, face);
+  }, [pret, largeurM, hauteurM, profondeurM, longueurPiedsM, silhouette, face]);
 
   /* ── L'habillage : la teinte et les deux faces ──────────────────────── */
   const cleAvant = visuelAvant ? cleVisuelPose(visuelAvant) : "";
@@ -301,7 +329,7 @@ export default function ArcheViewer({
     const o = outils.current;
     if (!pret || !o) return;
     const hex = hexDeTeinte(teinte);
-    const cotes: CotesArche = { forme, largeurCm: largeurM * 100, hauteurCm: hauteurM * 100, profondeurCm: profondeurM * 100 };
+    const cotes: CotesArche = { forme, anglesDroits, largeurCm: largeurM * 100, hauteurCm: hauteurM * 100, profondeurCm: profondeurM * 100 };
     o.flanc.color.set(hex);
     let vivant = true;
 
@@ -344,7 +372,7 @@ export default function ArcheViewer({
     return () => { vivant = false; };
     // Les poses se résument à leur clé d'identité (`cleVisuelPose`).
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pret, teinte, cleAvant, cleArriere, forme, largeurM, hauteurM, profondeurM]);
+  }, [pret, teinte, cleAvant, cleArriere, forme, anglesDroits, largeurM, hauteurM, profondeurM]);
 
   return (
     /* Le fond du studio est peint ICI, par la scène : il ne suit pas le thème. */

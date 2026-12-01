@@ -1,5 +1,7 @@
 import { describe, it, expect } from "vitest";
-import { calerArche, archeModelisee, ARCHE_FORMES_MODELISEES, type MesuresArche } from "./arche.js";
+import { Box3, Vector3, MeshStandardMaterial } from "three";
+import { creerArcheParametrique } from "./archeGlb.js";
+import { calerArche, archeModelisee, archeVue3dDisponible, ARCHE_FORMES_MODELISEES, type MesuresArche } from "./arche.js";
 
 /* Les mesures RÉELLES du modèle livré par Bayes le 16/09/2026 (arche droite,
    4 m — `4X2.6X0.45.stp`, converti en GLB puis mesuré sur le maillage). Si une
@@ -63,5 +65,34 @@ describe("archeModelisee", () => {
 
   it("la liste ne contient que des formes réellement livrées — pas les cinq du catalogue", () => {
     expect(ARCHE_FORMES_MODELISEES.length).toBeLessThan(5);
+  });
+});
+
+describe("dimensions des arches paramétriques", () => {
+  it.each([
+    { forme: "droite", l: 4, h: 2.6, d: 0.45, anglesDroits: true },
+    { forme: "pieds", l: 4, h: 2.6, d: 0.45, longueurPiedsM: 1.4 },
+    { forme: "pieds", l: 12, h: 5.8, d: 0.9, longueurPiedsM: 2.5 },
+    { forme: "ronde", l: 4, h: 2.2, d: 0.4 },
+    { forme: "demi", l: 2.1, h: 3.6, d: 0.6 },
+    { forme: "demi", l: 0.8, h: 3.54, d: 0.8 },
+  ] as const)("respecte les cotes de $forme, $l m", (cas) => {
+    const { forme, l, h, d } = cas;
+    const longueurPiedsM = "longueurPiedsM" in cas ? cas.longueurPiedsM : undefined;
+    const anglesDroits = "anglesDroits" in cas;
+    const materiaux = Array.from({ length: 3 }, () => new MeshStandardMaterial());
+    expect(archeVue3dDisponible(forme, longueurPiedsM)).toBe(true);
+    const modele = creerArcheParametrique(forme, { largeurM: l, hauteurM: h, profondeurM: d }, materiaux, { anglesDroits, longueurPiedsM });
+    const boite = new Box3().setFromObject(modele);
+    const taille = boite.getSize(new Vector3());
+    expect(boite.min.z).toBeCloseTo(0, 5);
+    expect(taille.x).toBeCloseTo(l, 4);
+    expect(taille.y).toBeCloseTo(longueurPiedsM ?? d, 4);
+    expect(taille.z).toBeCloseTo(h, 4);
+    expect(modele.children).toHaveLength(longueurPiedsM ? 3 : 1);
+  });
+
+  it("demande la longueur catalogue pour l’arche à pieds", () => {
+    expect(archeVue3dDisponible("pieds")).toBe(false);
   });
 });

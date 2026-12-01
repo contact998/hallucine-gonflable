@@ -21,3 +21,9 @@ export declare function chargerArcheGlb(loader: GLTFLoader, forme: GammeArche3D)
  * axe — pas de sommets à réécrire, contrairement à la jupe de l'écran.
  */
 export declare function poserTailleArche(e: ArcheCharge, cible: CibleArche): TailleArche;
+/** Portique aux cotes catalogue, en mètres. D'après la planche Bayes, le
+ * diamètre des tubes au sol est pris égal au diamètre du boudin. */
+export declare function creerArcheParametrique(forme: GammeArche3D, { largeurM: l, hauteurM: h, profondeurM: d }: CibleArche, materiaux: THREE.Material[], { anglesDroits, longueurPiedsM }: {
+    anglesDroits: boolean;
+    longueurPiedsM?: number;
+}): THREE.Group;

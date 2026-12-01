@@ -1,14 +1,16 @@
 import { type GammeArche3D } from "./arche.js";
 import { type VisuelPose } from "./pose.js";
 type Props = {
-    /** La forme — celle du catalogue CRM (`ArcheItem.forme`). Seule la droite
-     *  a un modèle ; les autres affichent `labelEchec`. */
+    /** La forme du catalogue CRM (`ArcheItem.forme`). */
     forme: GammeArche3D;
     /** Les trois cotes du catalogue, en mètres (`ArcheItem.*Cm / 100`), jamais
      *  écrites dans une page. */
     largeurM: number;
     hauteurM: number;
     profondeurM: number;
+    /** Longueur d’un tube au sol, pour les arches à pieds. */
+    longueurPiedsM?: number;
+    anglesDroits?: boolean;
     /** La teinte de fond — une clé de nuancier, lue par `hexDeTeinte`. Défaut :
      *  le blanc, la toile nue. */
     teinte?: string;
@@ -36,5 +38,5 @@ type Props = {
         imprimer?: string;
     };
 };
-export default function ArcheViewer({ forme, largeurM, hauteurM, profondeurM, teinte, visuelAvant, visuelArriere, face, silhouette, captureRef, labelChargement, labelEchec, labelReessayer, labelSansWebgl, libellesOutils, }: Props): import("react").JSX.Element;
+export default function ArcheViewer({ forme, largeurM, hauteurM, profondeurM, longueurPiedsM, anglesDroits, teinte, visuelAvant, visuelArriere, face, silhouette, captureRef, labelChargement, labelEchec, labelReessayer, labelSansWebgl, libellesOutils, }: Props): import("react").JSX.Element;
 export {};

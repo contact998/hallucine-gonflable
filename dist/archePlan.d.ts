@@ -68,6 +68,8 @@ export interface GeometrieArche {
         y: number;
     };
 }
+/** Le pan coupé réel : réduit s'il ne tient pas dans l'arche. */
+export declare function panCoupe(forme: GammeArche3D, l: number, h: number, d: number): number;
 /**
  * La géométrie cotée d'une arche, ou `null` si ses cotes ne se dessinent pas.
  * Mieux vaut pas de plan qu'un plan faux : une cote nulle ou négative vient

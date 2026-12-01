@@ -101,7 +101,7 @@ const COLONNE_MAX = 1.5;
 const fini = (n: number | null | undefined): n is number => typeof n === "number" && Number.isFinite(n) && n > 0;
 
 /** Le pan coupé réel : réduit s'il ne tient pas dans l'arche. */
-function panCoupe(forme: GammeArche3D, l: number, h: number, d: number): number {
+export function panCoupe(forme: GammeArche3D, l: number, h: number, d: number): number {
   const voulu = PAN_COUPE[forme] * d;
   /* Le pan intérieur doit rester un vrai segment (au moins 0,6 d), et le
      bandeau garder de la longueur : jamais plus du tiers du petit côté. */
