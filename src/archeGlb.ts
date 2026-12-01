@@ -13,6 +13,8 @@
 import * as THREE from "three";
 import type { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { urlArche } from "./vue3d.js";
+import { axeArcheParametrique } from "./axeArche.js";
+import { GROUPE_FLANC, preparerFacesArche } from "./archeFaces.js";
 import { calerArche, type CibleArche, type GammeArche3D, type MesuresArche } from "./arche.js";
 
 const MM_EN_M = 0.001;
@@ -90,4 +92,79 @@ export function poserTailleArche(e: ArcheCharge, cible: CibleArche): TailleArche
   const calage = calerArche(e.mesures, cible);
   e.groupe.scale.set(MM_EN_M * calage.facteurX, MM_EN_M * calage.facteurY, MM_EN_M * calage.facteurZ);
   return { largeurM: cible.largeurM, hauteurM: cible.hauteurM, profondeurM: cible.profondeurM };
+}
+
+/** Portique aux cotes catalogue, en mètres. D'après la planche Bayes, le
+ * diamètre des tubes au sol est pris égal au diamètre du boudin. */
+export function creerArcheParametrique(
+  forme: GammeArche3D,
+  { largeurM: l, hauteurM: h, profondeurM: d }: CibleArche,
+  materiaux: THREE.Material[],
+  { anglesDroits, longueurPiedsM }: { anglesDroits: boolean; longueurPiedsM?: number },
+): THREE.Group {
+  const colonne = forme === "demi" && l < 1.5 * d;
+  if (![l, h, d].every((v) => Number.isFinite(v) && v > 0) || h <= d ||
+      (forme !== "demi" && l <= 2 * d) ||
+      (forme === "pieds" && (longueurPiedsM == null || !Number.isFinite(longueurPiedsM) || longueurPiedsM < d))) {
+    throw new Error("cotes d'arche inutilisables");
+  }
+
+  const r = d / 2;
+  const x = l / 2 - r;
+  const axe = axeArcheParametrique(forme, l, h, d, { anglesDroits, longueurPiedsM })
+    .map(([largeur, hauteur]) => new THREE.Vector2(largeur, hauteur));
+
+  const sections = 32;
+  const positions: number[] = [];
+  const indices: number[] = [];
+  for (const [i, centre] of axe.entries()) {
+    const avant = axe[i - 1];
+    const apres = axe[i + 1];
+    const boutRond = forme === "ronde" && (!avant || !apres)
+      ? new THREE.Vector2(0, avant ? -1 : 1)
+      : null;
+    const entrant = boutRond ?? (avant ? centre.clone().sub(avant).normalize() : apres!.clone().sub(centre).normalize());
+    const sortant = boutRond ?? (apres ? apres.clone().sub(centre).normalize() : entrant);
+    const normale = new THREE.Vector2(-entrant.y, entrant.x);
+    const mediane = new THREE.Vector2(-entrant.y - sortant.y, entrant.x + sortant.x).normalize();
+    mediane.multiplyScalar(forme === "ronde" ? r : r / mediane.dot(normale));
+    for (let j = 0; j < sections; j++) {
+      const angle = j * 2 * Math.PI / sections;
+      const cosinus = Math.cos(angle);
+      positions.push(
+        centre.x + mediane.x * cosinus * (colonne ? l / d : 1),
+        r * Math.sin(angle),
+        Math.max(0, centre.y + mediane.y * cosinus),
+      );
+      if (i > 0) {
+        const a = (i - 1) * sections + j;
+        const b = (i - 1) * sections + (j + 1) % sections;
+        indices.push(a, b, a + sections, b, b + sections, a + sections);
+      }
+    }
+  }
+
+  // Ferme les deux extrémités, notamment quand le portique repose au sol.
+  const dernier = (axe.length - 1) * sections;
+  for (let j = 1; j < sections - 1; j++) {
+    indices.push(0, j + 1, j, dernier, dernier + j, dernier + j + 1);
+  }
+  const contour = new THREE.BufferGeometry();
+  contour.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+  contour.setIndex(indices);
+  contour.computeVertexNormals();
+  const portique = new THREE.Mesh(contour, materiaux);
+  preparerFacesArche(portique, { largeurMM: l, hauteurMM: h, profondeurMM: d });
+
+  const groupe = new THREE.Group();
+  groupe.add(portique);
+  if (forme === "pieds" && longueurPiedsM != null) {
+    const tube = new THREE.CapsuleGeometry(r, longueurPiedsM - d, 8, sections);
+    for (const centre of [-x, x]) {
+      const pied = new THREE.Mesh(tube, materiaux[GROUPE_FLANC]);
+      pied.position.set(centre, 0, r);
+      groupe.add(pied);
+    }
+  }
+  return groupe;
 }

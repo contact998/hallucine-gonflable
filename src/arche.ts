@@ -40,6 +40,12 @@ export const ARCHE_FORMES_MODELISEES: readonly GammeArche3D[] = ["droite"];
 /** Vrai quand un modèle 3D sait dessiner cette forme. */
 export const archeModelisee = (forme: GammeArche3D): boolean => ARCHE_FORMES_MODELISEES.includes(forme);
 
+/** Formes que le visualiseur autonome peut dessiner, depuis un GLB ou ses cotes. */
+export function archeVue3dDisponible(forme: GammeArche3D, longueurPiedsM?: number): boolean {
+  return archeModelisee(forme) || forme === "ronde" || forme === "demi" ||
+    (forme === "pieds" && longueurPiedsM != null && Number.isFinite(longueurPiedsM) && longueurPiedsM > 0);
+}
+
 /**
  * Ce qu'on mesure sur le GLB au chargement, en millimètres du modèle.
  * Mesuré plutôt qu'écrit : une nouvelle livraison Bayes ne doit pas obliger à

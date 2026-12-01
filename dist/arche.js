@@ -27,6 +27,11 @@ export const DOSSIER_ARCHE = "arche";
 export const ARCHE_FORMES_MODELISEES = ["droite"];
 /** Vrai quand un modèle 3D sait dessiner cette forme. */
 export const archeModelisee = (forme) => ARCHE_FORMES_MODELISEES.includes(forme);
+/** Formes que le visualiseur autonome peut dessiner, depuis un GLB ou ses cotes. */
+export function archeVue3dDisponible(forme, longueurPiedsM) {
+    return archeModelisee(forme) || forme === "ronde" || forme === "demi" ||
+        (forme === "pieds" && longueurPiedsM != null && Number.isFinite(longueurPiedsM) && longueurPiedsM > 0);
+}
 /**
  * Le facteur d'échelle par axe pour une taille donnée.
  *

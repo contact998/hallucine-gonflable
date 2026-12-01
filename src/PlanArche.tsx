@@ -142,6 +142,11 @@ export function PlanArche({
         fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinejoin="round"
         vectorEffect="non-scaling-stroke" className={classes.trait}
       />
+      {g.profil && [cotes.profondeurCm / 2, g.largeur - cotes.profondeurCm / 2].map((x) => (
+        <circle key={x} cx={x} cy={g.hauteur - cotes.profondeurCm / 2} r={cotes.profondeurCm / 2}
+          fill="none" stroke="currentColor" strokeOpacity={0.65} strokeWidth={1.5}
+          vectorEffect="non-scaling-stroke" className={classes.trait} />
+      ))}
       {g.profil && (
         <path
           d={g.profil.contour}

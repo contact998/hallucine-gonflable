@@ -19,6 +19,8 @@ export type GammeArche3D = "droite" | "pieds" | "ronde" | "demi" | "soufflerie";
 export declare const ARCHE_FORMES_MODELISEES: readonly GammeArche3D[];
 /** Vrai quand un modèle 3D sait dessiner cette forme. */
 export declare const archeModelisee: (forme: GammeArche3D) => boolean;
+/** Formes que le visualiseur autonome peut dessiner, depuis un GLB ou ses cotes. */
+export declare function archeVue3dDisponible(forme: GammeArche3D, longueurPiedsM?: number): boolean;
 /**
  * Ce qu'on mesure sur le GLB au chargement, en millimètres du modèle.
  * Mesuré plutôt qu'écrit : une nouvelle livraison Bayes ne doit pas obliger à
