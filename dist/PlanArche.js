@@ -28,7 +28,7 @@ export function PlanArche({ cotes, fond, visuel, formatCm = cmParDefaut, libelle
     // Les cinq nombres, pas l'objet : une page qui le reconstruit à chaque rendu
     // ne doit pas faire recalculer le dessin pour rien.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [cotes.forme, cotes.largeurCm, cotes.hauteurCm, cotes.profondeurCm, cotes.hauteurPiedsCm]);
+    [cotes.forme, cotes.largeurCm, cotes.hauteurCm, cotes.profondeurCm, cotes.hauteurPiedsCm, cotes.anglesDroits]);
     /* Les identifiants de React portent des deux-points : illisibles dans un
        `url(#…)` sur certains moteurs. On n'en garde que les lettres et chiffres. */
     const idBrut = useId();
