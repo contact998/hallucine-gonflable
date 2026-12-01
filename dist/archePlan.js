@@ -21,7 +21,10 @@ function panCoupe(forme, l, h, d) {
 const chemin = (pts) => `M${pts.map(([x, y]) => `${arrondi(x)} ${arrondi(y)}`).join(" L")} Z`;
 const arrondi = (n) => Math.round(n * 100) / 100;
 /** Le contour de face, en sommets, pour les formes polygonales. */
-function sommetsDeFace(forme, l, h, d) {
+function sommetsDeFace(forme, l, h, d, anglesDroits) {
+    if (anglesDroits && (forme === "droite" || forme === "pieds")) {
+        return [[0, h], [0, 0], [l, 0], [l, h], [l - d, h], [l - d, d], [d, d], [d, h]];
+    }
     if (forme === "demi" && l < COLONNE_MAX * d) {
         return [[0, h], [0, 0], [l, 0], [l, h]];
     }
@@ -48,6 +51,8 @@ export function geometrieArche(a) {
     const l = a.largeurCm, h = a.hauteurCm, d = a.profondeurCm;
     if (!fini(l) || !fini(h) || !fini(d))
         return null;
+    if (a.anglesDroits && (forme === "droite" || forme === "pieds") && d >= h)
+        return null;
     if (d * 2 >= l && forme !== "demi")
         return null; // pas d'ouverture : ce n'est pas une arche
     const colonne = forme === "demi" && l < COLONNE_MAX * d;
@@ -69,7 +74,7 @@ export function geometrieArche(a) {
         coinHaut = l / 2;
     }
     else {
-        sommets = sommetsDeFace(forme, l, h, d);
+        sommets = sommetsDeFace(forme, l, h, d, a.anglesDroits ?? false);
         contour = chemin(sommets);
         coinHaut = Math.min(...sommets.filter(([, y]) => y === 0).map(([x]) => x));
     }

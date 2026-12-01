@@ -43,6 +43,8 @@ export interface CotesArche {
   profondeurCm: number;
   /** Arches à pieds : la longueur des tubes posés au sol (voir l'en-tête). */
   hauteurPiedsCm?: number | null;
+  /** Variante rectangulaire des arches droites ou à pieds. */
+  anglesDroits?: boolean;
 }
 
 export type CleCote = "largeur" | "hauteur" | "diametre" | "pieds";
@@ -112,7 +114,10 @@ const chemin = (pts: [number, number][]) =>
 const arrondi = (n: number) => Math.round(n * 100) / 100;
 
 /** Le contour de face, en sommets, pour les formes polygonales. */
-function sommetsDeFace(forme: GammeArche3D, l: number, h: number, d: number): [number, number][] {
+function sommetsDeFace(forme: GammeArche3D, l: number, h: number, d: number, anglesDroits: boolean): [number, number][] {
+  if (anglesDroits && (forme === "droite" || forme === "pieds")) {
+    return [[0, h], [0, 0], [l, 0], [l, h], [l - d, h], [l - d, d], [d, d], [d, h]];
+  }
   if (forme === "demi" && l < COLONNE_MAX * d) {
     return [[0, h], [0, 0], [l, 0], [l, h]];
   }
@@ -139,6 +144,7 @@ export function geometrieArche(a: CotesArche): GeometrieArche | null {
   const { forme } = a;
   const l = a.largeurCm, h = a.hauteurCm, d = a.profondeurCm;
   if (!fini(l) || !fini(h) || !fini(d)) return null;
+  if (a.anglesDroits && (forme === "droite" || forme === "pieds") && d >= h) return null;
   if (d * 2 >= l && forme !== "demi") return null; // pas d'ouverture : ce n'est pas une arche
 
   const colonne = forme === "demi" && l < COLONNE_MAX * d;
@@ -159,7 +165,7 @@ export function geometrieArche(a: CotesArche): GeometrieArche | null {
       `L${arrondi(l - d)} ${arrondi(h)} A${arrondi(rxi)} ${arrondi(ryi)} 0 0 0 ${arrondi(d)} ${arrondi(h)} Z`;
     coinHaut = l / 2;
   } else {
-    sommets = sommetsDeFace(forme, l, h, d);
+    sommets = sommetsDeFace(forme, l, h, d, a.anglesDroits ?? false);
     contour = chemin(sommets);
     coinHaut = Math.min(...sommets.filter(([, y]) => y === 0).map(([x]) => x));
   }

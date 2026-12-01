@@ -8,6 +8,8 @@ export interface CotesArche {
     profondeurCm: number;
     /** Arches à pieds : la longueur des tubes posés au sol (voir l'en-tête). */
     hauteurPiedsCm?: number | null;
+    /** Variante rectangulaire des arches droites ou à pieds. */
+    anglesDroits?: boolean;
 }
 export type CleCote = "largeur" | "hauteur" | "diametre" | "pieds";
 export interface CoteTracee {

@@ -200,3 +200,15 @@ describe("poseInitialeArche", () => {
     expect(poseInitialeArche("data:x", 0.2, DROITE).taille).toBe(5);
   });
 });
+
+
+it("trace des angles droits à l’extérieur et à l’intérieur, avec ou sans pieds", () => {
+  for (const forme of ["droite", "pieds"] as const) {
+    const plan = geometrieArche({
+      forme, anglesDroits: true, largeurCm: 400, hauteurCm: 260,
+      profondeurCm: 45, hauteurPiedsCm: 140,
+    });
+    expect(plan?.sommets).toEqual([[0, 260], [0, 0], [400, 0], [400, 260], [355, 260], [355, 45], [45, 45], [45, 260]]);
+    expect(Boolean(plan?.profil)).toBe(forme === "pieds");
+  }
+});
