@@ -50,6 +50,7 @@ import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { OutilsVue, type LibellesOutils } from "./OutilsVue.js";
 import { lignesEncombrement, useCotes3d } from "./cotes3d.js";
+import { calerMobilierAuCatalogue, type CotesMobilier } from "./calageMobilier.js";
 import { VUES, poseVue, dureeTransition, TransitionVue, type Vue } from "./vuesCamera.js";
 import type { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
@@ -547,6 +548,8 @@ const RECUL_ARCHE_M = 0.5;
 
 type Props = {
   implantation: Implantation;
+  /** Dimensions renseignées par la fiche catalogue, indexées par slug. */
+  catalogue?: Readonly<Record<string, CotesMobilier>>;
   /** Les fiches produit cadrent le meuble seul, sans surface de sol. */
   afficherSol?: boolean;
   /** Fait tourner la scène doucement à l'ouverture ; le premier geste l'arrête. */
@@ -592,7 +595,7 @@ type Props = {
   effacerParois?: boolean;
 };
 
-export default function MobilierViewer({ implantation, afficherSol = true, labelChargement, labelEchec = (n: number) => `${n} élément(s) de la scène n’ont pas pu être chargés.`, labelSansWebgl = LABEL_SANS_WEBGL, captureRef, abri, coteActif, ecran, arche, habillages, visuels, libellesOutils, nomFichierImage, effacerParois, rotationAuto }: Props) {
+export default function MobilierViewer({ implantation, catalogue, afficherSol = true, labelChargement, labelEchec = (n: number) => `${n} élément(s) de la scène n’ont pas pu être chargés.`, labelSansWebgl = LABEL_SANS_WEBGL, captureRef, abri, coteActif, ecran, arche, habillages, visuels, libellesOutils, nomFichierImage, effacerParois, rotationAuto }: Props) {
   const hote = useRef<HTMLDivElement>(null);
   const { canevas, disponibles, changerLignes, projeter } = useCotes3d();
   /* Lu par la boucle de rendu, montée une seule fois : un ref, pas une
@@ -979,7 +982,7 @@ export default function MobilierViewer({ implantation, afficherSol = true, label
       encore.racine.clear();
       if (afficherSol) encore.racine.add(construireSol(implantation.sol));
 
-      const elementsMesures: THREE.Object3D[] = [];
+      const elementsMesures: { objet: THREE.Object3D; precis?: boolean }[] = [];
       for (const { pose, gabarit } of poses) {
         // Support en mètres (position/rotation de la pose), le gabarit
         // cloné reste en millimètres : la mise à l'échelle 0,001 vit sur ce
@@ -1001,9 +1004,12 @@ export default function MobilierViewer({ implantation, afficherSol = true, label
            vraiment — ce n'est pas un aplat de couleur moyenne. */
         const mat = visuel ? materiauVisuel(pose.slug, visuel) : materiauTeinte(gabarit, cle);
         if (mat) corps.traverse((o) => { if (o instanceof THREE.Mesh) o.material = mat; });
-        support.add(corps);
+        // Seul le GLB du fauteuil MOB CFSF1 présente un écart constaté.
+        const cotes = pose.slug === "canape-simple" ? catalogue?.[pose.slug] : undefined;
+        const meuble = calerMobilierAuCatalogue(corps, cotes);
+        support.add(meuble);
         encore.racine.add(support);
-        elementsMesures.push(support);
+        elementsMesures.push({ objet: support, precis: meuble !== corps });
       }
 
       /* Les silhouettes se déduisent des meubles RÉELLEMENT posés — jamais du
@@ -1021,7 +1027,7 @@ export default function MobilierViewer({ implantation, afficherSol = true, label
       const groupeAbri = abriCharge.groupe;
       if (groupeAbri) {
         encore.racine.add(groupeAbri);
-        elementsMesures.push(groupeAbri);
+        elementsMesures.push({ objet: groupeAbri });
       }
       encore.racine.userData.abri = groupeAbri ?? null;
 
@@ -1029,7 +1035,7 @@ export default function MobilierViewer({ implantation, afficherSol = true, label
          caméra serre sur les meubles et le coupe. */
       if (ecranCharge) {
         encore.racine.add(ecranCharge.groupe);
-        elementsMesures.push(ecranCharge.groupe);
+        elementsMesures.push({ objet: ecranCharge.groupe });
         /* Un appoint DE FACE, comme dans `EcranViewer` et pour la même raison :
            le ciel du lounge éclaire par le haut, ce qui convient à des meubles
            arrondis. Un écran est un plan vertical entier — il n'en reçoit que
@@ -1068,7 +1074,7 @@ export default function MobilierViewer({ implantation, afficherSol = true, label
         archeCharge.groupe.rotation.z = Math.PI / 2;
         archeCharge.groupe.position.set(bordDroit, yArche, 0);
         encore.racine.add(archeCharge.groupe);
-        elementsMesures.push(archeCharge.groupe);
+        elementsMesures.push({ objet: archeCharge.groupe });
         /* Les coureurs traversent l'arche LE LONG du front de la tente : leur
            `x` relatif court sur la ligne d'arrivée (l'axe x monde, l'arche
            étant tournée d'un quart de tour), leur `z` relatif sur la ligne
@@ -1083,7 +1089,7 @@ export default function MobilierViewer({ implantation, afficherSol = true, label
          pour l'arche, elle RECADRE depuis son propre azimut (voir
          `regarderVersLArche`). */
       const boiteCotes = new THREE.Box3();
-      for (const element of elementsMesures) boiteCotes.expandByObject(element);
+      for (const { objet, precis } of elementsMesures) boiteCotes.expandByObject(objet, precis);
       changerLignes(lignesEncombrement(boiteCotes));
       encore.cadrer();
       if (ecranCharge && !ecranOriente.current) {
@@ -1106,7 +1112,7 @@ export default function MobilierViewer({ implantation, afficherSol = true, label
       encore.reveiller();
       setPret(true);
     });
-  }, [implantation, abri, ecran, arche, habillages, visuels, afficherSol, changerLignes]);
+  }, [implantation, catalogue, abri, ecran, arche, habillages, visuels, afficherSol, changerLignes]);
 
   /* ── Choisir un côté = l'abri le présente de face ────────────────────── */
   useEffect(() => {
