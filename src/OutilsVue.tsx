@@ -40,6 +40,7 @@ export interface LibellesOutils {
   cote?: string;
   dessus?: string;
   troisQuarts?: string;
+  afficherCotes?: string;
 }
 
 /** Une vue proposée par le visualiseur : son nom, et le geste qui y mène. */
@@ -111,7 +112,7 @@ export function imprimerImage(dataUrl: string, titre = "") {
 }
 
 export function OutilsVue({
-  hote, capture, libelles, sombre = false, vues, nomFichier = NOM_IMAGE_DEFAUT,
+  hote, capture, libelles, sombre = false, vues, nomFichier = NOM_IMAGE_DEFAUT, cotes,
 }: {
   /** L'élément à passer en plein écran — la racine du visualiseur. */
   hote: RefObject<HTMLDivElement | null>;
@@ -125,15 +126,17 @@ export function OutilsVue({
   vues?: readonly VueOutil[];
   /** Le nom du fichier téléchargé. */
   nomFichier?: string;
+  cotes?: RefObject<HTMLCanvasElement | null>;
 }) {
   const [natif, setNatif] = useState(false);
   const [css, setCss] = useState(false);
+  const [afficherCotes, setAfficherCotes] = useState(false);
   /* La vue choisie : la caméra démarre en ¾, et le bouton cliqué prend le bleu Hallucine. */
   /* Le curseur de zoom pousse la molette de l'orbite : aucun visualiseur à
      modifier, ils lisent tous la molette. Valeur relative, 0 = loin, 100 = près. */
   const [zoom, setZoom] = useState(50);
   const changerZoom = (v: number) => {
-    const canevas = hote.current?.querySelector("canvas");
+    const canevas = hote.current?.querySelector("canvas:not([data-cotes-3d])");
     const pas = Math.round(Math.abs(v - zoom) / 4);
     for (let i = 0; i < pas; i++) {
       canevas?.dispatchEvent(new WheelEvent("wheel", { deltaY: v > zoom ? -100 : 100, bubbles: true, cancelable: true }));
@@ -234,7 +237,18 @@ export function OutilsVue({
           onChange={(e) => changerZoom(Number(e.target.value))} style={{ width: 96, accentColor: "#4169A8" }} />
         <span aria-hidden="true">+</span>
       </div>
+      {cotes && afficherCotes && (
+        <canvas ref={cotes} data-cotes-3d role="img"
+          className="pointer-events-none absolute inset-0 z-[5] block h-full w-full" />
+      )}
       <div className="absolute bottom-3 right-3 z-10 flex gap-2">
+        {cotes && (
+          <button type="button" aria-pressed={afficherCotes}
+            onClick={() => setAfficherCotes((afficher) => !afficher)}
+            className={`${bouton} text-xs font-semibold aria-pressed:border-[#2E4A5E] aria-pressed:bg-[#2E4A5E] aria-pressed:text-white`}>
+            {libelles?.afficherCotes ?? "Afficher les cotes"}
+          </button>
+        )}
         <button type="button" onClick={() => { const img = capture("image/png"); if (img) telechargerImage(img, nomFichier); }}
           title={mot.telecharger} aria-label={mot.telecharger} className={bouton}>
           <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">

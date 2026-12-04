@@ -25,6 +25,7 @@ import { eclairerStudio, matiereTente } from "./renduStudio.js";
 import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { OutilsVue, type LibellesOutils } from "./OutilsVue.js";
+import { lignesEncombrement, useCotes3d } from "./cotes3d.js";
 import { VUES, poseVue, dureeTransition, TransitionVue, type Vue } from "./vuesCamera.js";
 import type { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
@@ -271,6 +272,7 @@ export default function TenteViewer({ cotes, auvents, demiMurs, couleurs, couleu
   const VUE = vue3d(M);
 
   const hote = useRef<HTMLDivElement>(null);
+  const { canevas, lignes, projeter } = useCotes3d();
   /* La capture, gardée par le composant : les outils de vue impriment la
      MÊME image que celle jointe au devis. */
   const captureInterne = useRef<((format?: "image/jpeg" | "image/png") => string | null) | null>(null);
@@ -373,6 +375,7 @@ export default function TenteViewer({ cotes, auvents, demiMurs, couleurs, couleu
        qui manque. */
     const cadrer = () => {
       const boite = new THREE.Box3().setFromObject(racine);
+      lignes.current = lignesEncombrement(boite);
       if (boite.isEmpty()) return;
       const taille = boite.getSize(new THREE.Vector3());
       const centre = boite.getCenter(new THREE.Vector3());
@@ -497,6 +500,7 @@ export default function TenteViewer({ cotes, auvents, demiMurs, couleurs, couleu
       }
       orbite.update();
       rendu.render(sc, cam);
+      projeter(cam);
     };
     boucle();
 
@@ -945,7 +949,7 @@ export default function TenteViewer({ cotes, auvents, demiMurs, couleurs, couleu
     <div ref={hote} className="relative w-full h-full min-h-[300px]">
       {/* Agrandir et imprimer : dans le visualiseur, donc partout où une tente
           s'affiche — le site comme le CRM. */}
-      <OutilsVue hote={hote} capture={(format) => captureInterne.current?.(format) ?? null} libelles={libellesOutils}
+      <OutilsVue hote={hote} cotes={pret && !sansWebgl && lignes.current.length > 0 ? canevas : undefined} capture={(format) => captureInterne.current?.(format) ?? null} libelles={libellesOutils}
         vues={VUES.map((cle) => ({ cle, aller: () => allerVue.current(cle, true) }))} nomFichier={nomFichierImage} />
       {echec && (
         <div role="alert" className="absolute bottom-12 inset-x-3 rounded bg-white/95 p-3 text-sm text-slate-800">

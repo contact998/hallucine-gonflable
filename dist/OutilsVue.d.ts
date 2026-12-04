@@ -13,6 +13,7 @@ export interface LibellesOutils {
     cote?: string;
     dessus?: string;
     troisQuarts?: string;
+    afficherCotes?: string;
 }
 /** Une vue proposée par le visualiseur : son nom, et le geste qui y mène. */
 export interface VueOutil {
@@ -34,7 +35,7 @@ export declare function telechargerImage(dataUrl: string, nom?: string): void;
 /** Imprime une image seule, sans quitter la page. Rendue exportée : le CRM
  *  imprime aussi des captures qu'il a déjà en main. */
 export declare function imprimerImage(dataUrl: string, titre?: string): void;
-export declare function OutilsVue({ hote, capture, libelles, sombre, vues, nomFichier, }: {
+export declare function OutilsVue({ hote, capture, libelles, sombre, vues, nomFichier, cotes, }: {
     /** L'élément à passer en plein écran — la racine du visualiseur. */
     hote: RefObject<HTMLDivElement | null>;
     /** Rend la scène en data-URL — JPEG par défaut, PNG sur demande — ou null si
@@ -47,5 +48,6 @@ export declare function OutilsVue({ hote, capture, libelles, sombre, vues, nomFi
     vues?: readonly VueOutil[];
     /** Le nom du fichier téléchargé. */
     nomFichier?: string;
+    cotes?: RefObject<HTMLCanvasElement | null>;
 }): import("react").JSX.Element;
 export default OutilsVue;
