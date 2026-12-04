@@ -49,6 +49,7 @@ import { eclairerStudio, reculPourBoite, matiereTente } from "./renduStudio.js";
 import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { OutilsVue, type LibellesOutils } from "./OutilsVue.js";
+import { lignesEncombrement, useCotes3d } from "./cotes3d.js";
 import { VUES, poseVue, dureeTransition, TransitionVue, type Vue } from "./vuesCamera.js";
 import type { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
@@ -593,6 +594,7 @@ type Props = {
 
 export default function MobilierViewer({ implantation, afficherSol = true, labelChargement, labelEchec = (n: number) => `${n} élément(s) de la scène n’ont pas pu être chargés.`, labelSansWebgl = LABEL_SANS_WEBGL, captureRef, abri, coteActif, ecran, arche, habillages, visuels, libellesOutils, nomFichierImage, effacerParois, rotationAuto }: Props) {
   const hote = useRef<HTMLDivElement>(null);
+  const { canevas, lignes, projeter } = useCotes3d();
   /* Lu par la boucle de rendu, montée une seule fois : un ref, pas une
      dépendance d'effet — changer d'avis ne remonte pas la scène. */
   const effacerParoisRef = useRef(true);
@@ -812,6 +814,7 @@ export default function MobilierViewer({ implantation, afficherSol = true, label
         }
       }
       rendu.render(sc, cam);
+      projeter(cam);
     };
     boucle();
 
@@ -976,6 +979,7 @@ export default function MobilierViewer({ implantation, afficherSol = true, label
       encore.racine.clear();
       if (afficherSol) encore.racine.add(construireSol(implantation.sol));
 
+      const elementsMesures: THREE.Object3D[] = [];
       for (const { pose, gabarit } of poses) {
         // Support en mètres (position/rotation de la pose), le gabarit
         // cloné reste en millimètres : la mise à l'échelle 0,001 vit sur ce
@@ -999,6 +1003,7 @@ export default function MobilierViewer({ implantation, afficherSol = true, label
         if (mat) corps.traverse((o) => { if (o instanceof THREE.Mesh) o.material = mat; });
         support.add(corps);
         encore.racine.add(support);
+        elementsMesures.push(support);
       }
 
       /* Les silhouettes se déduisent des meubles RÉELLEMENT posés — jamais du
@@ -1014,13 +1019,17 @@ export default function MobilierViewer({ implantation, afficherSol = true, label
          toit. Référencé sur la racine : c'est là que la boucle de rendu vient
          chercher les parois à effacer devant la caméra. */
       const groupeAbri = abriCharge.groupe;
-      if (groupeAbri) encore.racine.add(groupeAbri);
+      if (groupeAbri) {
+        encore.racine.add(groupeAbri);
+        elementsMesures.push(groupeAbri);
+      }
       encore.racine.userData.abri = groupeAbri ?? null;
 
       /* L'écran DANS la racine : le cadrage l'embrasse comme le reste, sinon la
          caméra serre sur les meubles et le coupe. */
       if (ecranCharge) {
         encore.racine.add(ecranCharge.groupe);
+        elementsMesures.push(ecranCharge.groupe);
         /* Un appoint DE FACE, comme dans `EcranViewer` et pour la même raison :
            le ciel du lounge éclaire par le haut, ce qui convient à des meubles
            arrondis. Un écran est un plan vertical entier — il n'en reçoit que
@@ -1059,6 +1068,7 @@ export default function MobilierViewer({ implantation, afficherSol = true, label
         archeCharge.groupe.rotation.z = Math.PI / 2;
         archeCharge.groupe.position.set(bordDroit, yArche, 0);
         encore.racine.add(archeCharge.groupe);
+        elementsMesures.push(archeCharge.groupe);
         /* Les coureurs traversent l'arche LE LONG du front de la tente : leur
            `x` relatif court sur la ligne d'arrivée (l'axe x monde, l'arche
            étant tournée d'un quart de tour), leur `z` relatif sur la ligne
@@ -1072,6 +1082,9 @@ export default function MobilierViewer({ implantation, afficherSol = true, label
          boîte à l'angle courant ; pour l'écran, l'orientation tourne autour ;
          pour l'arche, elle RECADRE depuis son propre azimut (voir
          `regarderVersLArche`). */
+      const boiteCotes = new THREE.Box3();
+      for (const element of elementsMesures) boiteCotes.expandByObject(element);
+      lignes.current = lignesEncombrement(boiteCotes);
       encore.cadrer();
       if (ecranCharge && !ecranOriente.current) {
         ecranOriente.current = true;
@@ -1115,7 +1128,7 @@ export default function MobilierViewer({ implantation, afficherSol = true, label
     <div ref={hote} className="relative w-full h-full" style={{ backgroundColor: FOND_SCENE }}>
       {/* Agrandir et imprimer : le lounge se montre au client et se glisse dans
           un dossier, exactement comme la tente. */}
-      <OutilsVue hote={hote} capture={(format) => captureInterne.current?.(format) ?? null} libelles={libellesOutils}
+      <OutilsVue hote={hote} cotes={pret && !sansWebgl && lignes.current.length > 0 ? canevas : undefined} capture={(format) => captureInterne.current?.(format) ?? null} libelles={libellesOutils}
         vues={VUES.map((cle) => ({ cle, aller: () => allerVue.current(cle, true) }))} nomFichier={nomFichierImage} />
       {sansWebgl && <SansWebgl label={labelSansWebgl} />}
       {!pret && !sansWebgl && labelChargement && (

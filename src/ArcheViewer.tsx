@@ -31,7 +31,9 @@ import { composerFaceArche, type CotesArche } from "./archePlan.js";
 import { hexDeTeinte } from "./couleurs.js";
 import { cleVisuelPose, type VisuelPose } from "./pose.js";
 import { chargerImage } from "./visuel.js";
-import { OutilsVue } from "./OutilsVue.js";
+import { OutilsVue, type LibellesOutils } from "./OutilsVue.js";
+import { formatCote3d, useCotes3d } from "./cotes3d.js";
+import { lignesCotesArche } from "./cotesArche3d.js";
 import { creerRendu, libererRendu, SansWebgl, LABEL_SANS_WEBGL } from "./SansWebgl.js";
 
 const TAILLE_HOMME_M = 1.75;
@@ -77,7 +79,8 @@ type Props = {
   labelSansWebgl?: string;
   /** Le libellé du bouton qui relance un chargement raté. Absent : pas de bouton. */
   labelReessayer?: string;
-  libellesOutils?: { pleinEcran?: string; quitter?: string; imprimer?: string };
+  libellesOutils?: LibellesOutils;
+  formatCote?: (metres: number) => string;
 };
 
 type Dimensions = Pick<Props, "largeurM" | "hauteurM" | "profondeurM" | "longueurPiedsM" | "diametreHorizontalM" | "montantDroite">;
@@ -95,9 +98,10 @@ type Outils = {
 export default function ArcheViewer({
   forme, largeurM, hauteurM, profondeurM, longueurPiedsM, anglesDroits = false, diametreHorizontalM, montantDroite, teinte = "blanc",
   visuelAvant = null, visuelArriere = null, face = "avant", silhouette = true,
-  captureRef, labelChargement, labelEchec, labelReessayer, labelSansWebgl = LABEL_SANS_WEBGL, libellesOutils,
+  captureRef, labelChargement, labelEchec, labelReessayer, labelSansWebgl = LABEL_SANS_WEBGL, libellesOutils, formatCote = formatCote3d,
 }: Props) {
   const hote = useRef<HTMLDivElement>(null);
+  const { canevas, lignes, projeter } = useCotes3d();
   const captureInterne = useRef<(() => string | null) | null>(null);
   const [pret, setPret] = useState(false);
   const [echec, setEchec] = useState(false);
@@ -198,6 +202,7 @@ export default function ArcheViewer({
       raf = requestAnimationFrame(boucle);
       orbite.update();
       rendu.render(sc, cam);
+      projeter(cam);
     };
     boucle();
 
@@ -323,8 +328,16 @@ export default function ArcheViewer({
     /* Au milieu du passage, un pas en retrait de la face avant : dans le plan
        de l'arche, la perspective ne fausse pas la seule comparaison qui compte. */
     o.homme.position.set(-Math.min(0.6, largeurM / 8), 0, 0);
-    o.cadrer({ largeurM, hauteurM, profondeurM, longueurPiedsM }, face);
-  }, [pret, largeurM, hauteurM, profondeurM, longueurPiedsM, diametreHorizontalM, montantDroite, silhouette, face]);
+    const dimensions = { largeurM, hauteurM, profondeurM, longueurPiedsM, diametreHorizontalM, montantDroite };
+    lignes.current = lignesCotesArche(dimensions, {
+      largeur: formatCote(largeurM),
+      hauteur: formatCote(hauteurM),
+      diametre: `Ø ${formatCote(profondeurM)}`,
+      diametreHorizontal: diametreHorizontalM ? `Ø ${formatCote(diametreHorizontalM)}` : undefined,
+      pieds: longueurPiedsM ? formatCote(longueurPiedsM) : undefined,
+    }, face);
+    o.cadrer(dimensions, face);
+  }, [pret, largeurM, hauteurM, profondeurM, longueurPiedsM, diametreHorizontalM, montantDroite, silhouette, face, formatCote, lignes]);
 
   /* ── L'habillage : la teinte et les deux faces ──────────────────────── */
   const cleAvant = visuelAvant ? cleVisuelPose(visuelAvant) : "";
@@ -382,7 +395,7 @@ export default function ArcheViewer({
     /* Le fond du studio est peint ICI, par la scène : il ne suit pas le thème. */
     <div ref={hote} className="relative w-full h-full" style={{ backgroundColor: FOND_SCENE }}>
       {modelisee && (
-        <OutilsVue hote={hote} capture={() => captureInterne.current?.() ?? null} libelles={libellesOutils} />
+        <OutilsVue hote={hote} cotes={pret && !echec && !sansWebgl ? canevas : undefined} capture={() => captureInterne.current?.() ?? null} libelles={libellesOutils} />
       )}
       {sansWebgl && <SansWebgl label={labelSansWebgl} />}
       {!pret && !echec && !sansWebgl && labelChargement && (

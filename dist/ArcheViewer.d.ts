@@ -1,5 +1,6 @@
 import { type GammeArche3D } from "./arche.js";
 import { type VisuelPose } from "./pose.js";
+import { type LibellesOutils } from "./OutilsVue.js";
 type Props = {
     /** La forme du catalogue CRM (`ArcheItem.forme`). */
     forme: GammeArche3D;
@@ -35,11 +36,8 @@ type Props = {
     labelSansWebgl?: string;
     /** Le libellé du bouton qui relance un chargement raté. Absent : pas de bouton. */
     labelReessayer?: string;
-    libellesOutils?: {
-        pleinEcran?: string;
-        quitter?: string;
-        imprimer?: string;
-    };
+    libellesOutils?: LibellesOutils;
+    formatCote?: (metres: number) => string;
 };
-export default function ArcheViewer({ forme, largeurM, hauteurM, profondeurM, longueurPiedsM, anglesDroits, diametreHorizontalM, montantDroite, teinte, visuelAvant, visuelArriere, face, silhouette, captureRef, labelChargement, labelEchec, labelReessayer, labelSansWebgl, libellesOutils, }: Props): import("react").JSX.Element;
+export default function ArcheViewer({ forme, largeurM, hauteurM, profondeurM, longueurPiedsM, anglesDroits, diametreHorizontalM, montantDroite, teinte, visuelAvant, visuelArriere, face, silhouette, captureRef, labelChargement, labelEchec, labelReessayer, labelSansWebgl, libellesOutils, formatCote, }: Props): import("react").JSX.Element;
 export {};
