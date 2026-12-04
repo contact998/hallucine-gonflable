@@ -51,6 +51,7 @@ import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { OutilsVue } from "./OutilsVue.js";
 import { lignesEncombrement, useCotes3d } from "./cotes3d.js";
+import { calerMobilierAuCatalogue } from "./calageMobilier.js";
 import { VUES, poseVue, dureeTransition, TransitionVue } from "./vuesCamera.js";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { chargeurGLB } from "./chargeurGlb.js";
@@ -489,7 +490,7 @@ const RECUL_ECRAN_M = 3;
    dizaines de centimètres de profondeur), pas un plan qui a besoin de recul
    pour se regarder — juste assez pour qu'on marche À TRAVERS, pas dedans. */
 const RECUL_ARCHE_M = 0.5;
-export default function MobilierViewer({ implantation, afficherSol = true, labelChargement, labelEchec = (n) => `${n} élément(s) de la scène n’ont pas pu être chargés.`, labelSansWebgl = LABEL_SANS_WEBGL, captureRef, abri, coteActif, ecran, arche, habillages, visuels, libellesOutils, nomFichierImage, effacerParois, rotationAuto }) {
+export default function MobilierViewer({ implantation, catalogue, afficherSol = true, labelChargement, labelEchec = (n) => `${n} élément(s) de la scène n’ont pas pu être chargés.`, labelSansWebgl = LABEL_SANS_WEBGL, captureRef, abri, coteActif, ecran, arche, habillages, visuels, libellesOutils, nomFichierImage, effacerParois, rotationAuto }) {
     const hote = useRef(null);
     const { canevas, disponibles, changerLignes, projeter } = useCotes3d();
     /* Lu par la boucle de rendu, montée une seule fois : un ref, pas une
@@ -869,9 +870,12 @@ export default function MobilierViewer({ implantation, afficherSol = true, label
                 if (mat)
                     corps.traverse((o) => { if (o instanceof THREE.Mesh)
                         o.material = mat; });
-                support.add(corps);
+                // Seul le GLB du fauteuil MOB CFSF1 présente un écart constaté.
+                const cotes = pose.slug === "canape-simple" ? catalogue?.[pose.slug] : undefined;
+                const meuble = calerMobilierAuCatalogue(corps, cotes);
+                support.add(meuble);
                 encore.racine.add(support);
-                elementsMesures.push(support);
+                elementsMesures.push({ objet: support, precis: meuble !== corps });
             }
             /* Les silhouettes se déduisent des meubles RÉELLEMENT posés — jamais du
                panier : on ne dessine pas quelqu'un assis sur un canapé qui n'a pas
@@ -887,14 +891,14 @@ export default function MobilierViewer({ implantation, afficherSol = true, label
             const groupeAbri = abriCharge.groupe;
             if (groupeAbri) {
                 encore.racine.add(groupeAbri);
-                elementsMesures.push(groupeAbri);
+                elementsMesures.push({ objet: groupeAbri });
             }
             encore.racine.userData.abri = groupeAbri ?? null;
             /* L'écran DANS la racine : le cadrage l'embrasse comme le reste, sinon la
                caméra serre sur les meubles et le coupe. */
             if (ecranCharge) {
                 encore.racine.add(ecranCharge.groupe);
-                elementsMesures.push(ecranCharge.groupe);
+                elementsMesures.push({ objet: ecranCharge.groupe });
                 /* Un appoint DE FACE, comme dans `EcranViewer` et pour la même raison :
                    le ciel du lounge éclaire par le haut, ce qui convient à des meubles
                    arrondis. Un écran est un plan vertical entier — il n'en reçoit que
@@ -932,7 +936,7 @@ export default function MobilierViewer({ implantation, afficherSol = true, label
                 archeCharge.groupe.rotation.z = Math.PI / 2;
                 archeCharge.groupe.position.set(bordDroit, yArche, 0);
                 encore.racine.add(archeCharge.groupe);
-                elementsMesures.push(archeCharge.groupe);
+                elementsMesures.push({ objet: archeCharge.groupe });
                 /* Les coureurs traversent l'arche LE LONG du front de la tente : leur
                    `x` relatif court sur la ligne d'arrivée (l'axe x monde, l'arche
                    étant tournée d'un quart de tour), leur `z` relatif sur la ligne
@@ -946,8 +950,8 @@ export default function MobilierViewer({ implantation, afficherSol = true, label
                pour l'arche, elle RECADRE depuis son propre azimut (voir
                `regarderVersLArche`). */
             const boiteCotes = new THREE.Box3();
-            for (const element of elementsMesures)
-                boiteCotes.expandByObject(element);
+            for (const { objet, precis } of elementsMesures)
+                boiteCotes.expandByObject(objet, precis);
             changerLignes(lignesEncombrement(boiteCotes));
             encore.cadrer();
             if (ecranCharge && !ecranOriente.current) {
@@ -972,7 +976,7 @@ export default function MobilierViewer({ implantation, afficherSol = true, label
             encore.reveiller();
             setPret(true);
         });
-    }, [implantation, abri, ecran, arche, habillages, visuels, afficherSol, changerLignes]);
+    }, [implantation, catalogue, abri, ecran, arche, habillages, visuels, afficherSol, changerLignes]);
     /* ── Choisir un côté = l'abri le présente de face ────────────────────── */
     useEffect(() => {
         if (!pret || !abri || !coteActif)

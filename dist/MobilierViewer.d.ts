@@ -1,4 +1,5 @@
 import { type LibellesOutils } from "./OutilsVue.js";
+import { type CotesMobilier } from "./calageMobilier.js";
 import type { Implantation } from "./implantationMobilier.js";
 /** L'abri au-dessus du lounge, décrit par l'application : le paquet sait le
  *  dessiner, pas le tarifer. `config` = la composition reçue du configurateur
@@ -76,6 +77,8 @@ export interface ArcheLounge {
 }
 type Props = {
     implantation: Implantation;
+    /** Dimensions renseignées par la fiche catalogue, indexées par slug. */
+    catalogue?: Readonly<Record<string, CotesMobilier>>;
     /** Les fiches produit cadrent le meuble seul, sans surface de sol. */
     afficherSol?: boolean;
     /** Fait tourner la scène doucement à l'ouverture ; le premier geste l'arrête. */
@@ -120,5 +123,5 @@ type Props = {
      *  site, où la tente doit se montrer telle qu'elle sera construite. */
     effacerParois?: boolean;
 };
-export default function MobilierViewer({ implantation, afficherSol, labelChargement, labelEchec, labelSansWebgl, captureRef, abri, coteActif, ecran, arche, habillages, visuels, libellesOutils, nomFichierImage, effacerParois, rotationAuto }: Props): import("react").JSX.Element;
+export default function MobilierViewer({ implantation, catalogue, afficherSol, labelChargement, labelEchec, labelSansWebgl, captureRef, abri, coteActif, ecran, arche, habillages, visuels, libellesOutils, nomFichierImage, effacerParois, rotationAuto }: Props): import("react").JSX.Element;
 export {};
