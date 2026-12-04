@@ -26,6 +26,7 @@ import { FOND_SCENE, urlPersonne } from "./vue3d.js";
 import { chargerEcranGlb, poserTaille, type EcranCharge } from "./ecranGlb.js";
 import type { GammeEcran3D } from "./ecran.js";
 import { OutilsVue, type LibellesOutils } from "./OutilsVue.js";
+import { formatCote3d, ligneCote, useCotes3d } from "./cotes3d.js";
 import { VUES, poseVue, dureeTransition, TransitionVue, type Vue } from "./vuesCamera.js";
 import { creerRendu, libererRendu, SansWebgl, LABEL_SANS_WEBGL } from "./SansWebgl.js";
 import { creerNuit } from "./nuitEcran.js";
@@ -85,6 +86,7 @@ export default function EcranViewer({
   nuit = false, imageToile = null,
 }: Props) {
   const hote = useRef<HTMLDivElement>(null);
+  const { canevas, lignes, projeter } = useCotes3d();
   const captureInterne = useRef<((format?: "image/jpeg" | "image/png") => string | null) | null>(null);
   /* Les vues toutes prêtes — même mécanique que la tente et le lounge. */
   const transition = useRef(new TransitionVue());
@@ -236,6 +238,7 @@ export default function EcranViewer({
       }
       orbite.update();
       rendu.render(sc, cam);
+      projeter(cam);
     };
     boucle();
 
@@ -338,8 +341,17 @@ export default function EcranViewer({
     } else {
       o.homme.position.set(taille.bordDroitM + 0.9, taille.toileYM, 0);
     }
+    const toile = new THREE.Box3();
+    for (const maille of maillesToile(o.ecran.groupe)) toile.expandByObject(maille);
+    const { min, max } = toile;
+    const marge = toileLargeurM * 0.045;
+    lignes.current = toile.isEmpty() ? [] : [
+      ligneCote([min.x, min.y, max.z], [max.x, min.y, max.z], formatCote3d(toileLargeurM), [0, 0, marge]),
+      ligneCote([min.x, min.y, min.z], [min.x, min.y, max.z], formatCote3d(max.z - min.z), [-marge, 0, 0]),
+      ligneCote([max.x, min.y, 0], [max.x, min.y, min.z], formatCote3d(taille.baseM), [marge, 0, 0]),
+    ];
     o.cadrer(taille.hauteurM, taille.largeurM);
-  }, [pret, toileLargeurM, baseImageM, silhouette]);
+  }, [pret, toileLargeurM, baseImageM, silhouette, lignes]);
 
   /* ── La séance de nuit ─────────────────────────────────────────────────
      Après l'effet de taille (même ordre de déclaration) : la nuit se cale sur
@@ -431,7 +443,7 @@ export default function EcranViewer({
     /* Le fond du studio est peint ICI, par la scène : ce n'est pas une couleur
        de thème, et il ne suit ni le mode sombre du site ni celui du CRM. */
     <div ref={hote} className="relative w-full h-full" style={{ backgroundColor: FOND_SCENE }}>
-      <OutilsVue hote={hote} capture={(format) => captureInterne.current?.(format) ?? null} libelles={libellesOutils}
+      <OutilsVue hote={hote} cotes={pret && !echec && !sansWebgl ? canevas : undefined} capture={(format) => captureInterne.current?.(format) ?? null} libelles={libellesOutils}
         vues={VUES.map((cle) => ({ cle, aller: () => allerVue.current(cle, true) }))} nomFichier={nomFichierImage} />
       {sansWebgl && <SansWebgl label={labelSansWebgl} />}
       {!pret && !echec && !sansWebgl && labelChargement && (
