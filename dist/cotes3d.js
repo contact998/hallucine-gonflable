@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useCallback, useRef, useState } from "react";
 import { Matrix4, Vector3 } from "three";
 export function ligneCote(debut, fin, texte, deplacement = [0, 0, 0]) {
     const origine = new Vector3(...deplacement);
@@ -28,9 +28,17 @@ export function lignesEncombrement({ min, max }) {
 export function useCotes3d() {
     const canevas = useRef(null);
     const lignes = useRef([]);
+    const [disponibles, setDisponibles] = useState(false);
+    const changerLignes = useCallback((suite) => {
+        const avant = lignes.current.length > 0;
+        lignes.current = suite;
+        const apres = suite.length > 0;
+        if (avant !== apres)
+            setDisponibles(apres);
+    }, []);
     const projection = useRef(new Matrix4());
     const dernier = useRef(null);
-    function projeter(cam) {
+    const projeter = useCallback((cam) => {
         const el = canevas.current;
         if (!el)
             return;
@@ -110,6 +118,6 @@ export function useCotes3d() {
             ctx.fillStyle = "#244358";
             ctx.fillText(texte, x, y);
         }
-    }
-    return { canevas, lignes, projeter };
+    }, []);
+    return { canevas, disponibles, changerLignes, projeter };
 }

@@ -44,7 +44,7 @@ const AZIMUT_AVANT = THREE.MathUtils.degToRad(-24);
 const POLAIRE = THREE.MathUtils.degToRad(78);
 export default function ArcheViewer({ forme, largeurM, hauteurM, profondeurM, longueurPiedsM, anglesDroits = false, diametreHorizontalM, montantDroite, teinte = "blanc", visuelAvant = null, visuelArriere = null, face = "avant", silhouette = true, captureRef, labelChargement, labelEchec, labelReessayer, labelSansWebgl = LABEL_SANS_WEBGL, libellesOutils, formatCote = formatCote3d, }) {
     const hote = useRef(null);
-    const { canevas, lignes, projeter } = useCotes3d();
+    const { canevas, disponibles, changerLignes, projeter } = useCotes3d();
     const captureInterne = useRef(null);
     const [pret, setPret] = useState(false);
     const [echec, setEchec] = useState(false);
@@ -269,15 +269,15 @@ export default function ArcheViewer({ forme, largeurM, hauteurM, profondeurM, lo
            de l'arche, la perspective ne fausse pas la seule comparaison qui compte. */
         o.homme.position.set(-Math.min(0.6, largeurM / 8), 0, 0);
         const dimensions = { largeurM, hauteurM, profondeurM, longueurPiedsM, diametreHorizontalM, montantDroite };
-        lignes.current = lignesCotesArche(dimensions, {
+        changerLignes(lignesCotesArche(dimensions, {
             largeur: formatCote(largeurM),
             hauteur: formatCote(hauteurM),
             diametre: `Ø ${formatCote(profondeurM)}`,
             diametreHorizontal: diametreHorizontalM ? `Ø ${formatCote(diametreHorizontalM)}` : undefined,
             pieds: longueurPiedsM ? formatCote(longueurPiedsM) : undefined,
-        }, face);
+        }, face));
         o.cadrer(dimensions, face);
-    }, [pret, largeurM, hauteurM, profondeurM, longueurPiedsM, diametreHorizontalM, montantDroite, silhouette, face, formatCote, lignes]);
+    }, [pret, largeurM, hauteurM, profondeurM, longueurPiedsM, diametreHorizontalM, montantDroite, silhouette, face, formatCote, changerLignes]);
     /* ── L'habillage : la teinte et les deux faces ──────────────────────── */
     const cleAvant = visuelAvant ? cleVisuelPose(visuelAvant) : "";
     const cleArriere = visuelArriere ? cleVisuelPose(visuelArriere) : "";
@@ -334,5 +334,5 @@ export default function ArcheViewer({ forme, largeurM, hauteurM, profondeurM, lo
     }, [pret, teinte, cleAvant, cleArriere, forme, anglesDroits, largeurM, hauteurM, profondeurM]);
     return (
     /* Le fond du studio est peint ICI, par la scène : il ne suit pas le thème. */
-    _jsxs("div", { ref: hote, className: "relative w-full h-full", style: { backgroundColor: FOND_SCENE }, children: [modelisee && (_jsx(OutilsVue, { hote: hote, cotes: pret && !echec && !sansWebgl ? canevas : undefined, capture: () => captureInterne.current?.() ?? null, libelles: libellesOutils })), sansWebgl && _jsx(SansWebgl, { label: labelSansWebgl }), !pret && !echec && !sansWebgl && labelChargement && (_jsx("span", { className: "absolute inset-0 flex items-center justify-center text-sm text-[#2E4A5E]/70", children: labelChargement })), echec && (labelEchec || labelReessayer) && (_jsxs("span", { className: "absolute inset-0 flex flex-col items-center justify-center gap-3 px-4 text-center text-sm text-[#2E4A5E]/70", children: [labelEchec, modelisee && labelReessayer && (_jsx("button", { type: "button", onClick: () => setEssai((n) => n + 1), className: "rounded-lg border border-[#2E4A5E]/30 bg-white/70 px-3 py-1.5 text-[#2E4A5E] transition-colors hover:bg-[#2E4A5E]/10", children: labelReessayer }))] }))] }));
+    _jsxs("div", { ref: hote, className: "relative w-full h-full", style: { backgroundColor: FOND_SCENE }, children: [modelisee && (_jsx(OutilsVue, { hote: hote, cotes: pret && !echec && !sansWebgl && disponibles ? canevas : undefined, capture: () => captureInterne.current?.() ?? null, libelles: libellesOutils })), sansWebgl && _jsx(SansWebgl, { label: labelSansWebgl }), !pret && !echec && !sansWebgl && labelChargement && (_jsx("span", { className: "absolute inset-0 flex items-center justify-center text-sm text-[#2E4A5E]/70", children: labelChargement })), echec && (labelEchec || labelReessayer) && (_jsxs("span", { className: "absolute inset-0 flex flex-col items-center justify-center gap-3 px-4 text-center text-sm text-[#2E4A5E]/70", children: [labelEchec, modelisee && labelReessayer && (_jsx("button", { type: "button", onClick: () => setEssai((n) => n + 1), className: "rounded-lg border border-[#2E4A5E]/30 bg-white/70 px-3 py-1.5 text-[#2E4A5E] transition-colors hover:bg-[#2E4A5E]/10", children: labelReessayer }))] }))] }));
 }

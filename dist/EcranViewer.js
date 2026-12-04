@@ -46,7 +46,7 @@ function maillesToile(groupe) {
 }
 export default function EcranViewer({ gamme, toileLargeurM, baseImageM = null, silhouette = true, captureRef, labelChargement, labelEchec, labelSansWebgl = LABEL_SANS_WEBGL, libellesOutils, nomFichierImage, rotationAuto, nuit = false, imageToile = null, }) {
     const hote = useRef(null);
-    const { canevas, lignes, projeter } = useCotes3d();
+    const { canevas, disponibles, changerLignes, projeter } = useCotes3d();
     const captureInterne = useRef(null);
     /* Les vues toutes prêtes — même mécanique que la tente et le lounge. */
     const transition = useRef(new TransitionVue());
@@ -290,13 +290,13 @@ export default function EcranViewer({ gamme, toileLargeurM, baseImageM = null, s
             toile.expandByObject(maille);
         const { min, max } = toile;
         const marge = toileLargeurM * 0.045;
-        lignes.current = toile.isEmpty() ? [] : [
+        changerLignes(toile.isEmpty() ? [] : [
             ligneCote([min.x, min.y, max.z], [max.x, min.y, max.z], formatCote3d(toileLargeurM), [0, 0, marge]),
             ligneCote([min.x, min.y, min.z], [min.x, min.y, max.z], formatCote3d(max.z - min.z), [-marge, 0, 0]),
             ligneCote([max.x, min.y, 0], [max.x, min.y, min.z], formatCote3d(taille.baseM), [marge, 0, 0]),
-        ];
+        ]);
         o.cadrer(taille.hauteurM, taille.largeurM);
-    }, [pret, toileLargeurM, baseImageM, silhouette, lignes]);
+    }, [pret, toileLargeurM, baseImageM, silhouette, changerLignes]);
     /* ── La séance de nuit ─────────────────────────────────────────────────
        Après l'effet de taille (même ordre de déclaration) : la nuit se cale sur
        la toile MESURÉE, déjà à la bonne taille. Tout ce qu'elle touche — fond,
@@ -399,5 +399,5 @@ export default function EcranViewer({ gamme, toileLargeurM, baseImageM = null, s
     return (
     /* Le fond du studio est peint ICI, par la scène : ce n'est pas une couleur
        de thème, et il ne suit ni le mode sombre du site ni celui du CRM. */
-    _jsxs("div", { ref: hote, className: "relative w-full h-full", style: { backgroundColor: FOND_SCENE }, children: [_jsx(OutilsVue, { hote: hote, cotes: pret && !echec && !sansWebgl ? canevas : undefined, capture: (format) => captureInterne.current?.(format) ?? null, libelles: libellesOutils, vues: VUES.map((cle) => ({ cle, aller: () => allerVue.current(cle, true) })), nomFichier: nomFichierImage }), sansWebgl && _jsx(SansWebgl, { label: labelSansWebgl }), !pret && !echec && !sansWebgl && labelChargement && (_jsx("span", { className: "absolute inset-0 flex items-center justify-center text-sm text-[#2E4A5E]/70", children: labelChargement })), echec && labelEchec && (_jsx("span", { className: "absolute inset-0 flex items-center justify-center px-4 text-center text-sm text-[#2E4A5E]/70", children: labelEchec }))] }));
+    _jsxs("div", { ref: hote, className: "relative w-full h-full", style: { backgroundColor: FOND_SCENE }, children: [_jsx(OutilsVue, { hote: hote, cotes: pret && !echec && !sansWebgl && disponibles ? canevas : undefined, capture: (format) => captureInterne.current?.(format) ?? null, libelles: libellesOutils, vues: VUES.map((cle) => ({ cle, aller: () => allerVue.current(cle, true) })), nomFichier: nomFichierImage }), sansWebgl && _jsx(SansWebgl, { label: labelSansWebgl }), !pret && !echec && !sansWebgl && labelChargement && (_jsx("span", { className: "absolute inset-0 flex items-center justify-center text-sm text-[#2E4A5E]/70", children: labelChargement })), echec && labelEchec && (_jsx("span", { className: "absolute inset-0 flex items-center justify-center px-4 text-center text-sm text-[#2E4A5E]/70", children: labelEchec }))] }));
 }

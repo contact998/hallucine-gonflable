@@ -101,7 +101,7 @@ export default function ArcheViewer({
   captureRef, labelChargement, labelEchec, labelReessayer, labelSansWebgl = LABEL_SANS_WEBGL, libellesOutils, formatCote = formatCote3d,
 }: Props) {
   const hote = useRef<HTMLDivElement>(null);
-  const { canevas, lignes, projeter } = useCotes3d();
+  const { canevas, disponibles, changerLignes, projeter } = useCotes3d();
   const captureInterne = useRef<(() => string | null) | null>(null);
   const [pret, setPret] = useState(false);
   const [echec, setEchec] = useState(false);
@@ -329,15 +329,15 @@ export default function ArcheViewer({
        de l'arche, la perspective ne fausse pas la seule comparaison qui compte. */
     o.homme.position.set(-Math.min(0.6, largeurM / 8), 0, 0);
     const dimensions = { largeurM, hauteurM, profondeurM, longueurPiedsM, diametreHorizontalM, montantDroite };
-    lignes.current = lignesCotesArche(dimensions, {
+    changerLignes(lignesCotesArche(dimensions, {
       largeur: formatCote(largeurM),
       hauteur: formatCote(hauteurM),
       diametre: `Ø ${formatCote(profondeurM)}`,
       diametreHorizontal: diametreHorizontalM ? `Ø ${formatCote(diametreHorizontalM)}` : undefined,
       pieds: longueurPiedsM ? formatCote(longueurPiedsM) : undefined,
-    }, face);
+    }, face));
     o.cadrer(dimensions, face);
-  }, [pret, largeurM, hauteurM, profondeurM, longueurPiedsM, diametreHorizontalM, montantDroite, silhouette, face, formatCote, lignes]);
+  }, [pret, largeurM, hauteurM, profondeurM, longueurPiedsM, diametreHorizontalM, montantDroite, silhouette, face, formatCote, changerLignes]);
 
   /* ── L'habillage : la teinte et les deux faces ──────────────────────── */
   const cleAvant = visuelAvant ? cleVisuelPose(visuelAvant) : "";
@@ -395,7 +395,7 @@ export default function ArcheViewer({
     /* Le fond du studio est peint ICI, par la scène : il ne suit pas le thème. */
     <div ref={hote} className="relative w-full h-full" style={{ backgroundColor: FOND_SCENE }}>
       {modelisee && (
-        <OutilsVue hote={hote} cotes={pret && !echec && !sansWebgl ? canevas : undefined} capture={() => captureInterne.current?.() ?? null} libelles={libellesOutils} />
+        <OutilsVue hote={hote} cotes={pret && !echec && !sansWebgl && disponibles ? canevas : undefined} capture={() => captureInterne.current?.() ?? null} libelles={libellesOutils} />
       )}
       {sansWebgl && <SansWebgl label={labelSansWebgl} />}
       {!pret && !echec && !sansWebgl && labelChargement && (

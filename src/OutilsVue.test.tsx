@@ -4,8 +4,9 @@
  * ce qui part — la vue demandée, le fichier enregistré et son nom.
  */
 import { describe, it, expect, beforeAll, vi } from "vitest";
-import { act, createElement, createRef } from "react";
+import { act, createElement, createRef, useRef } from "react";
 import { createRoot } from "react-dom/client";
+import { ligneCote, useCotes3d } from "./cotes3d.js";
 import { OutilsVue, NOM_IMAGE_DEFAUT, type VueOutil } from "./OutilsVue.js";
 
 beforeAll(() => {
@@ -74,4 +75,30 @@ describe("OutilsVue — télécharger l'image", () => {
     const { nom } = await telecharger({ nomFichier: "tente-x-4x4.png" });
     expect(nom).toBe("tente-x-4x4.png");
   });
+});
+
+it("montre le bouton quand le premier objet chargé devient mesurable", async () => {
+  const conteneur = document.createElement("div");
+  const racine = createRoot(conteneur);
+  const ligne = ligneCote([0, 0, 0], [1, 0, 0], "1 m");
+  function Scene() {
+    const hote = useRef<HTMLDivElement>(null);
+    const { canevas, disponibles, changerLignes } = useCotes3d();
+    return <div ref={hote}>
+      <button onClick={() => changerLignes([ligne])}>Charger</button>
+      <button onClick={() => changerLignes([])}>Vider</button>
+      <OutilsVue hote={hote} capture={() => null} cotes={disponibles ? canevas : undefined} />
+    </div>;
+  }
+  const bouton = (texte: string) => Array.from(conteneur.querySelectorAll("button")).find((b) => b.textContent === texte);
+  await act(async () => racine.render(<Scene />));
+  expect(bouton("Afficher les cotes")).toBeUndefined();
+  await act(async () => bouton("Charger")?.click());
+  expect(bouton("Afficher les cotes")).toBeDefined();
+  await act(async () => bouton("Afficher les cotes")?.click());
+  expect(conteneur.querySelector("[data-cotes-3d]")).not.toBeNull();
+  await act(async () => bouton("Vider")?.click());
+  expect(bouton("Afficher les cotes")).toBeUndefined();
+  expect(conteneur.querySelector("[data-cotes-3d]")).toBeNull();
+  await act(async () => racine.unmount());
 });
