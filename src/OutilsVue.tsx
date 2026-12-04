@@ -112,7 +112,7 @@ export function imprimerImage(dataUrl: string, titre = "") {
 }
 
 export function OutilsVue({
-  hote, capture, libelles, sombre = false, vues, nomFichier = NOM_IMAGE_DEFAUT, cotes,
+  hote, capture, libelles, sombre = false, vues, nomFichier = NOM_IMAGE_DEFAUT, cotes, cotesParDefaut = false,
 }: {
   /** L'élément à passer en plein écran — la racine du visualiseur. */
   hote: RefObject<HTMLDivElement | null>;
@@ -127,10 +127,11 @@ export function OutilsVue({
   /** Le nom du fichier téléchargé. */
   nomFichier?: string;
   cotes?: RefObject<HTMLCanvasElement | null>;
+  cotesParDefaut?: boolean;
 }) {
   const [natif, setNatif] = useState(false);
   const [css, setCss] = useState(false);
-  const [afficherCotes, setAfficherCotes] = useState(false);
+  const [afficherCotes, setAfficherCotes] = useState(cotesParDefaut);
   /* La vue choisie : la caméra démarre en ¾, et le bouton cliqué prend le bleu Hallucine. */
   /* Le curseur de zoom pousse la molette de l'orbite : aucun visualiseur à
      modifier, ils lisent tous la molette. Valeur relative, 0 = loin, 100 = près. */

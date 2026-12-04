@@ -102,3 +102,13 @@ it("montre le bouton quand le premier objet chargé devient mesurable", async ()
   expect(conteneur.querySelector("[data-cotes-3d]")).toBeNull();
   await act(async () => racine.unmount());
 });
+
+it("affiche les cotes initialement à la demande et laisse les masquer", async () => {
+  const c = await monter({ cotes: createRef<HTMLCanvasElement>(), cotesParDefaut: true });
+  const bouton = c.querySelector<HTMLButtonElement>('button[aria-pressed="true"]');
+  expect(bouton?.textContent).toBe("Afficher les cotes");
+  expect(c.querySelector("[data-cotes-3d]")).not.toBeNull();
+  await act(async () => bouton?.click());
+  expect(bouton?.getAttribute("aria-pressed")).toBe("false");
+  expect(c.querySelector("[data-cotes-3d]")).toBeNull();
+});

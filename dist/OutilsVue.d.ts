@@ -35,7 +35,7 @@ export declare function telechargerImage(dataUrl: string, nom?: string): void;
 /** Imprime une image seule, sans quitter la page. Rendue exportée : le CRM
  *  imprime aussi des captures qu'il a déjà en main. */
 export declare function imprimerImage(dataUrl: string, titre?: string): void;
-export declare function OutilsVue({ hote, capture, libelles, sombre, vues, nomFichier, cotes, }: {
+export declare function OutilsVue({ hote, capture, libelles, sombre, vues, nomFichier, cotes, cotesParDefaut, }: {
     /** L'élément à passer en plein écran — la racine du visualiseur. */
     hote: RefObject<HTMLDivElement | null>;
     /** Rend la scène en data-URL — JPEG par défaut, PNG sur demande — ou null si
@@ -49,5 +49,6 @@ export declare function OutilsVue({ hote, capture, libelles, sombre, vues, nomFi
     /** Le nom du fichier téléchargé. */
     nomFichier?: string;
     cotes?: RefObject<HTMLCanvasElement | null>;
+    cotesParDefaut?: boolean;
 }): import("react").JSX.Element;
 export default OutilsVue;

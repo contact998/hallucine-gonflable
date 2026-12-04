@@ -38,6 +38,7 @@ type Props = {
     labelReessayer?: string;
     libellesOutils?: LibellesOutils;
     formatCote?: (metres: number) => string;
+    cotesParDefaut?: boolean;
 };
-export default function ArcheViewer({ forme, largeurM, hauteurM, profondeurM, longueurPiedsM, anglesDroits, diametreHorizontalM, montantDroite, teinte, visuelAvant, visuelArriere, face, silhouette, captureRef, labelChargement, labelEchec, labelReessayer, labelSansWebgl, libellesOutils, formatCote, }: Props): import("react").JSX.Element;
+export default function ArcheViewer({ forme, largeurM, hauteurM, profondeurM, longueurPiedsM, anglesDroits, diametreHorizontalM, montantDroite, teinte, visuelAvant, visuelArriere, face, silhouette, captureRef, labelChargement, labelEchec, labelReessayer, labelSansWebgl, libellesOutils, formatCote, cotesParDefaut, }: Props): import("react").JSX.Element;
 export {};

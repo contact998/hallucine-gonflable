@@ -81,6 +81,7 @@ type Props = {
   labelReessayer?: string;
   libellesOutils?: LibellesOutils;
   formatCote?: (metres: number) => string;
+  cotesParDefaut?: boolean;
 };
 
 type Dimensions = Pick<Props, "largeurM" | "hauteurM" | "profondeurM" | "longueurPiedsM" | "diametreHorizontalM" | "montantDroite">;
@@ -98,7 +99,7 @@ type Outils = {
 export default function ArcheViewer({
   forme, largeurM, hauteurM, profondeurM, longueurPiedsM, anglesDroits = false, diametreHorizontalM, montantDroite, teinte = "blanc",
   visuelAvant = null, visuelArriere = null, face = "avant", silhouette = true,
-  captureRef, labelChargement, labelEchec, labelReessayer, labelSansWebgl = LABEL_SANS_WEBGL, libellesOutils, formatCote = formatCote3d,
+  captureRef, labelChargement, labelEchec, labelReessayer, labelSansWebgl = LABEL_SANS_WEBGL, libellesOutils, formatCote = formatCote3d, cotesParDefaut,
 }: Props) {
   const hote = useRef<HTMLDivElement>(null);
   const { canevas, disponibles, changerLignes, projeter } = useCotes3d();
@@ -395,7 +396,7 @@ export default function ArcheViewer({
     /* Le fond du studio est peint ICI, par la scène : il ne suit pas le thème. */
     <div ref={hote} className="relative w-full h-full" style={{ backgroundColor: FOND_SCENE }}>
       {modelisee && (
-        <OutilsVue hote={hote} cotes={pret && !echec && !sansWebgl && disponibles ? canevas : undefined} capture={() => captureInterne.current?.() ?? null} libelles={libellesOutils} />
+        <OutilsVue hote={hote} cotes={pret && !echec && !sansWebgl && disponibles ? canevas : undefined} cotesParDefaut={cotesParDefaut} capture={() => captureInterne.current?.() ?? null} libelles={libellesOutils} />
       )}
       {sansWebgl && <SansWebgl label={labelSansWebgl} />}
       {!pret && !echec && !sansWebgl && labelChargement && (
