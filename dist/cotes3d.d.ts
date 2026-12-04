@@ -12,12 +12,8 @@ export declare function formatCote3d(metres: number): string;
 export declare function lignesEncombrement({ min, max }: Box3): LigneCote[];
 export declare function useCotes3d(): {
     canevas: import("react").RefObject<HTMLCanvasElement | null>;
-    lignes: import("react").RefObject<{
-        debut: Vector3;
-        fin: Vector3;
-        texte: string;
-        deplacement: Vector3;
-    }[]>;
+    disponibles: boolean;
+    changerLignes: (suite: LigneCote[]) => void;
     projeter: (cam: Camera) => void;
 };
 export {};

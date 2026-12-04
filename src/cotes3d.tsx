@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useCallback, useRef, useState } from "react";
 import { Matrix4, Vector3, type Box3, type Camera } from "three";
 
 type Point = [number, number, number];
@@ -35,9 +35,16 @@ export function lignesEncombrement({ min, max }: Box3): LigneCote[] {
 export function useCotes3d() {
   const canevas = useRef<HTMLCanvasElement>(null);
   const lignes = useRef<LigneCote[]>([]);
+  const [disponibles, setDisponibles] = useState(false);
+  const changerLignes = useCallback((suite: LigneCote[]) => {
+    const avant = lignes.current.length > 0;
+    lignes.current = suite;
+    const apres = suite.length > 0;
+    if (avant !== apres) setDisponibles(apres);
+  }, []);
   const projection = useRef(new Matrix4());
   const dernier = useRef<{ canvas: HTMLCanvasElement; lignes: LigneCote[]; matrice: Matrix4 } | null>(null);
-  function projeter(cam: Camera) {
+  const projeter = useCallback((cam: Camera) => {
     const el = canevas.current;
     if (!el) return;
     const largeur = el.clientWidth;
@@ -111,7 +118,7 @@ export function useCotes3d() {
       ctx.fillStyle = "#244358";
       ctx.fillText(texte, x, y);
     }
-  }
+  }, []);
 
-  return { canevas, lignes, projeter };
+  return { canevas, disponibles, changerLignes, projeter };
 }

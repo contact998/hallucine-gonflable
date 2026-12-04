@@ -491,7 +491,7 @@ const RECUL_ECRAN_M = 3;
 const RECUL_ARCHE_M = 0.5;
 export default function MobilierViewer({ implantation, afficherSol = true, labelChargement, labelEchec = (n) => `${n} élément(s) de la scène n’ont pas pu être chargés.`, labelSansWebgl = LABEL_SANS_WEBGL, captureRef, abri, coteActif, ecran, arche, habillages, visuels, libellesOutils, nomFichierImage, effacerParois, rotationAuto }) {
     const hote = useRef(null);
-    const { canevas, lignes, projeter } = useCotes3d();
+    const { canevas, disponibles, changerLignes, projeter } = useCotes3d();
     /* Lu par la boucle de rendu, montée une seule fois : un ref, pas une
        dépendance d'effet — changer d'avis ne remonte pas la scène. */
     const effacerParoisRef = useRef(true);
@@ -948,7 +948,7 @@ export default function MobilierViewer({ implantation, afficherSol = true, label
             const boiteCotes = new THREE.Box3();
             for (const element of elementsMesures)
                 boiteCotes.expandByObject(element);
-            lignes.current = lignesEncombrement(boiteCotes);
+            changerLignes(lignesEncombrement(boiteCotes));
             encore.cadrer();
             if (ecranCharge && !ecranOriente.current) {
                 ecranOriente.current = true;
@@ -972,7 +972,7 @@ export default function MobilierViewer({ implantation, afficherSol = true, label
             encore.reveiller();
             setPret(true);
         });
-    }, [implantation, abri, ecran, arche, habillages, visuels, afficherSol]);
+    }, [implantation, abri, ecran, arche, habillages, visuels, afficherSol, changerLignes]);
     /* ── Choisir un côté = l'abri le présente de face ────────────────────── */
     useEffect(() => {
         if (!pret || !abri || !coteActif)
@@ -991,5 +991,5 @@ export default function MobilierViewer({ implantation, afficherSol = true, label
        hex-inline du CRM le refusait à juste titre. Ce n'est pas une couleur de
        thème : c'est le gris-bleu du fond de prise de vue, il ne suit ni le mode
        sombre du site ni celui du CRM. */
-    _jsxs("div", { ref: hote, className: "relative w-full h-full", style: { backgroundColor: FOND_SCENE }, children: [_jsx(OutilsVue, { hote: hote, cotes: pret && !sansWebgl && lignes.current.length > 0 ? canevas : undefined, capture: (format) => captureInterne.current?.(format) ?? null, libelles: libellesOutils, vues: VUES.map((cle) => ({ cle, aller: () => allerVue.current(cle, true) })), nomFichier: nomFichierImage }), sansWebgl && _jsx(SansWebgl, { label: labelSansWebgl }), !pret && !sansWebgl && labelChargement && (_jsx("span", { className: "absolute inset-0 flex items-center justify-center text-sm text-[#2E4A5E]/70", children: labelChargement })), pret && echecs > 0 && labelEchec && (_jsx("span", { className: "absolute bottom-2 left-2 right-2 rounded bg-[#2E4A5E]/85 px-3 py-1.5 text-center text-xs text-white", children: labelEchec(echecs) }))] }));
+    _jsxs("div", { ref: hote, className: "relative w-full h-full", style: { backgroundColor: FOND_SCENE }, children: [_jsx(OutilsVue, { hote: hote, cotes: pret && !sansWebgl && disponibles ? canevas : undefined, capture: (format) => captureInterne.current?.(format) ?? null, libelles: libellesOutils, vues: VUES.map((cle) => ({ cle, aller: () => allerVue.current(cle, true) })), nomFichier: nomFichierImage }), sansWebgl && _jsx(SansWebgl, { label: labelSansWebgl }), !pret && !sansWebgl && labelChargement && (_jsx("span", { className: "absolute inset-0 flex items-center justify-center text-sm text-[#2E4A5E]/70", children: labelChargement })), pret && echecs > 0 && labelEchec && (_jsx("span", { className: "absolute bottom-2 left-2 right-2 rounded bg-[#2E4A5E]/85 px-3 py-1.5 text-center text-xs text-white", children: labelEchec(echecs) }))] }));
 }

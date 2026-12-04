@@ -216,7 +216,7 @@ export default function TenteViewer({ cotes, auvents, demiMurs, couleurs, couleu
     const M = trouverModele(modele);
     const VUE = vue3d(M);
     const hote = useRef(null);
-    const { canevas, lignes, projeter } = useCotes3d();
+    const { canevas, disponibles, changerLignes, projeter } = useCotes3d();
     /* La capture, gardée par le composant : les outils de vue impriment la
        MÊME image que celle jointe au devis. */
     const captureInterne = useRef(null);
@@ -315,7 +315,7 @@ export default function TenteViewer({ cotes, auvents, demiMurs, couleurs, couleu
            qui manque. */
         const cadrer = () => {
             const boite = new THREE.Box3().setFromObject(racine);
-            lignes.current = lignesEncombrement(boite);
+            changerLignes(lignesEncombrement(boite));
             if (boite.isEmpty())
                 return;
             const taille = boite.getSize(new THREE.Vector3());
@@ -890,5 +890,5 @@ export default function TenteViewer({ cotes, auvents, demiMurs, couleurs, couleu
                 o.visible = cotes[cote] === parCote.avecChoix;
         });
     }, [cotes, pret]);
-    return (_jsxs("div", { ref: hote, className: "relative w-full h-full min-h-[300px]", children: [_jsx(OutilsVue, { hote: hote, cotes: pret && !sansWebgl && lignes.current.length > 0 ? canevas : undefined, capture: (format) => captureInterne.current?.(format) ?? null, libelles: libellesOutils, vues: VUES.map((cle) => ({ cle, aller: () => allerVue.current(cle, true) })), nomFichier: nomFichierImage }), echec && (_jsxs("div", { role: "alert", className: "absolute bottom-12 inset-x-3 rounded bg-white/95 p-3 text-sm text-slate-800", children: [_jsx("p", { children: labelEchec }), _jsx("button", { type: "button", onClick: () => setEssai((n) => n + 1), className: "underline mt-2", children: labelReessayer })] })), sansWebgl && _jsx(SansWebgl, { label: labelSansWebgl }), !pret && !echec && !sansWebgl && (_jsx("div", { className: "absolute inset-0 grid place-items-center pointer-events-none", children: _jsx("p", { className: "text-[#2E4A5E]/60 text-sm", children: labelChargement }) }))] }));
+    return (_jsxs("div", { ref: hote, className: "relative w-full h-full min-h-[300px]", children: [_jsx(OutilsVue, { hote: hote, cotes: pret && !sansWebgl && disponibles ? canevas : undefined, capture: (format) => captureInterne.current?.(format) ?? null, libelles: libellesOutils, vues: VUES.map((cle) => ({ cle, aller: () => allerVue.current(cle, true) })), nomFichier: nomFichierImage }), echec && (_jsxs("div", { role: "alert", className: "absolute bottom-12 inset-x-3 rounded bg-white/95 p-3 text-sm text-slate-800", children: [_jsx("p", { children: labelEchec }), _jsx("button", { type: "button", onClick: () => setEssai((n) => n + 1), className: "underline mt-2", children: labelReessayer })] })), sansWebgl && _jsx(SansWebgl, { label: labelSansWebgl }), !pret && !echec && !sansWebgl && (_jsx("div", { className: "absolute inset-0 grid place-items-center pointer-events-none", children: _jsx("p", { className: "text-[#2E4A5E]/60 text-sm", children: labelChargement }) }))] }));
 }
