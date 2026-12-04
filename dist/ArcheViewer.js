@@ -42,7 +42,7 @@ const TAILLE_HOMME_M = 1.75;
    présente du côté opposé, symétriquement. */
 const AZIMUT_AVANT = THREE.MathUtils.degToRad(-24);
 const POLAIRE = THREE.MathUtils.degToRad(78);
-export default function ArcheViewer({ forme, largeurM, hauteurM, profondeurM, longueurPiedsM, anglesDroits = false, teinte = "blanc", visuelAvant = null, visuelArriere = null, face = "avant", silhouette = true, captureRef, labelChargement, labelEchec, labelReessayer, labelSansWebgl = LABEL_SANS_WEBGL, libellesOutils, formatCote = formatCote3d, }) {
+export default function ArcheViewer({ forme, largeurM, hauteurM, profondeurM, longueurPiedsM, anglesDroits = false, diametreHorizontalM, montantDroite, teinte = "blanc", visuelAvant = null, visuelArriere = null, face = "avant", silhouette = true, captureRef, labelChargement, labelEchec, labelReessayer, labelSansWebgl = LABEL_SANS_WEBGL, libellesOutils, formatCote = formatCote3d, }) {
     const hote = useRef(null);
     const { canevas, lignes, projeter } = useCotes3d();
     const captureInterne = useRef(null);
@@ -217,6 +217,7 @@ export default function ArcheViewer({ forme, largeurM, hauteurM, profondeurM, lo
                     else {
                         const nouvelle = creerArcheParametrique(forme, dim, materiaux, {
                             anglesDroits, longueurPiedsM: forme === "pieds" ? dim.longueurPiedsM : undefined,
+                            diametreHorizontalM: dim.diametreHorizontalM, montantDroite: dim.montantDroite,
                         });
                         retirerMaquette();
                         maquette = nouvelle;
@@ -257,7 +258,7 @@ export default function ArcheViewer({ forme, largeurM, hauteurM, profondeurM, lo
         if (!pret || !o)
             return;
         try {
-            o.poser({ largeurM, hauteurM, profondeurM, longueurPiedsM });
+            o.poser({ largeurM, hauteurM, profondeurM, longueurPiedsM, diametreHorizontalM, montantDroite });
         }
         catch {
             setEchec(true);
@@ -267,15 +268,16 @@ export default function ArcheViewer({ forme, largeurM, hauteurM, profondeurM, lo
         /* Au milieu du passage, un pas en retrait de la face avant : dans le plan
            de l'arche, la perspective ne fausse pas la seule comparaison qui compte. */
         o.homme.position.set(-Math.min(0.6, largeurM / 8), 0, 0);
-        const dimensions = { largeurM, hauteurM, profondeurM, longueurPiedsM };
+        const dimensions = { largeurM, hauteurM, profondeurM, longueurPiedsM, diametreHorizontalM, montantDroite };
         lignes.current = lignesCotesArche(dimensions, {
             largeur: formatCote(largeurM),
             hauteur: formatCote(hauteurM),
             diametre: `Ø ${formatCote(profondeurM)}`,
+            diametreHorizontal: diametreHorizontalM ? `Ø ${formatCote(diametreHorizontalM)}` : undefined,
             pieds: longueurPiedsM ? formatCote(longueurPiedsM) : undefined,
         }, face);
         o.cadrer(dimensions, face);
-    }, [pret, largeurM, hauteurM, profondeurM, longueurPiedsM, silhouette, face, formatCote, lignes]);
+    }, [pret, largeurM, hauteurM, profondeurM, longueurPiedsM, diametreHorizontalM, montantDroite, silhouette, face, formatCote, lignes]);
     /* ── L'habillage : la teinte et les deux faces ──────────────────────── */
     const cleAvant = visuelAvant ? cleVisuelPose(visuelAvant) : "";
     const cleArriere = visuelArriere ? cleVisuelPose(visuelArriere) : "";

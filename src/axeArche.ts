@@ -9,11 +9,11 @@ export function axeArcheParametrique(
   l: number,
   h: number,
   d: number,
-  { anglesDroits, longueurPiedsM }: { anglesDroits: boolean; longueurPiedsM?: number },
+  { anglesDroits, longueurPiedsM, rayonHorizontal = d / 2 }: { anglesDroits: boolean; longueurPiedsM?: number; rayonHorizontal?: number },
 ): PointXZ[] {
   const r = d / 2;
   const x = l / 2 - r;
-  const sommet = h - r;
+  const sommet = h - rayonHorizontal;
   if (forme === "ronde") {
     const segments = 48;
     return Array.from({ length: segments + 1 }, (_, i): PointXZ => {
@@ -35,7 +35,7 @@ export function axeArcheParametrique(
   // Intersection du biseau médian avec les axes du montant et du bandeau.
   const retrait = panCoupe(forme, l, h, d) + r * (Math.SQRT2 - 1);
   const xBandeau = l / 2 - retrait;
-  const zBiseau = h - retrait;
+  const zBiseau = sommet + r - retrait;
   const debut: PointXZ[] = [[-x, bas], [-x, zBiseau], [-xBandeau, sommet]];
   if (forme === "demi") return [...debut, [l / 2, sommet]];
   return [...debut, [xBandeau, sommet], [x, zBiseau], [x, bas]];

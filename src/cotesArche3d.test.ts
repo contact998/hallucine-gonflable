@@ -18,4 +18,13 @@ describe("cotes du modèle d’arche", () => {
       .toMatchObject({ debut: { y: -1 }, fin: { y: 1 }, texte: "2 m" });
     expect(lignesCotesArche(dimensions, { ...textes, pieds: "2 m" })).toHaveLength(3);
   });
+
+  it.each([false, true])("affiche les deux diamètres sur les bons côtés, montant à droite : %s", montantDroite => {
+    const cotes = lignesCotesArche(
+      { largeurM: 2.5, hauteurM: 3, profondeurM: 0.75, diametreHorizontalM: 0.5, montantDroite },
+      { largeur: "2,50 m", hauteur: "3 m", diametre: "75 cm", diametreHorizontal: "50 cm" },
+    );
+    expect(cotes[2]).toMatchObject({ debut: { x: montantDroite ? 0.875 : -0.875, y: -0.375 }, fin: { y: 0.375 }, texte: "75 cm" });
+    expect(cotes[3]).toMatchObject({ debut: { x: montantDroite ? -1.25 : 1.25, y: -0.25, z: 2.75 }, fin: { y: 0.25 }, texte: "50 cm" });
+  });
 });

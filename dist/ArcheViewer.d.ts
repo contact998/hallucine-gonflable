@@ -12,6 +12,9 @@ type Props = {
     /** Longueur d’un tube au sol, pour les arches à pieds. */
     longueurPiedsM?: number;
     anglesDroits?: boolean;
+    /** Géométrie des demi-arches en L, vue depuis la face avant. */
+    diametreHorizontalM?: number;
+    montantDroite?: boolean;
     /** La teinte de fond — une clé de nuancier, lue par `hexDeTeinte`. Défaut :
      *  le blanc, la toile nue. */
     teinte?: string;
@@ -36,5 +39,5 @@ type Props = {
     libellesOutils?: LibellesOutils;
     formatCote?: (metres: number) => string;
 };
-export default function ArcheViewer({ forme, largeurM, hauteurM, profondeurM, longueurPiedsM, anglesDroits, teinte, visuelAvant, visuelArriere, face, silhouette, captureRef, labelChargement, labelEchec, labelReessayer, labelSansWebgl, libellesOutils, formatCote, }: Props): import("react").JSX.Element;
+export default function ArcheViewer({ forme, largeurM, hauteurM, profondeurM, longueurPiedsM, anglesDroits, diametreHorizontalM, montantDroite, teinte, visuelAvant, visuelArriere, face, silhouette, captureRef, labelChargement, labelEchec, labelReessayer, labelSansWebgl, libellesOutils, formatCote, }: Props): import("react").JSX.Element;
 export {};
