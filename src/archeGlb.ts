@@ -100,7 +100,9 @@ export function creerArcheParametrique(
   forme: GammeArche3D,
   { largeurM: l, hauteurM: h, profondeurM: d }: CibleArche,
   materiaux: THREE.Material[],
-  { anglesDroits, longueurPiedsM }: { anglesDroits: boolean; longueurPiedsM?: number },
+  { anglesDroits, longueurPiedsM, diametreHorizontalM, montantDroite }: {
+    anglesDroits: boolean; longueurPiedsM?: number; diametreHorizontalM?: number; montantDroite?: boolean;
+  },
 ): THREE.Group {
   const colonne = forme === "demi" && l < 1.5 * d;
   if (![l, h, d].every((v) => Number.isFinite(v) && v > 0) || h <= d ||
@@ -111,7 +113,13 @@ export function creerArcheParametrique(
 
   const r = d / 2;
   const x = l / 2 - r;
-  const axe = axeArcheParametrique(forme, l, h, d, { anglesDroits, longueurPiedsM })
+  const demiArche = forme === "demi" && !colonne;
+  const inverse = demiArche && montantDroite === true;
+  const rayonHorizontal = demiArche && diametreHorizontalM !== undefined ? diametreHorizontalM / 2 : r;
+  if (!Number.isFinite(rayonHorizontal) || rayonHorizontal <= 0 || rayonHorizontal > r) {
+    throw new Error("diamètre horizontal d'arche inutilisable");
+  }
+  const axe = axeArcheParametrique(forme, l, h, d, { anglesDroits, longueurPiedsM, rayonHorizontal })
     .map(([largeur, hauteur]) => new THREE.Vector2(largeur, hauteur));
 
   const sections = 32;
@@ -127,13 +135,14 @@ export function creerArcheParametrique(
     const sortant = boutRond ?? (apres ? apres.clone().sub(centre).normalize() : entrant);
     const normale = new THREE.Vector2(-entrant.y, entrant.x);
     const mediane = new THREE.Vector2(-entrant.y - sortant.y, entrant.x + sortant.x).normalize();
-    mediane.multiplyScalar(forme === "ronde" ? r : r / mediane.dot(normale));
+    const rayon = demiArche && i >= 2 ? rayonHorizontal : r;
+    mediane.multiplyScalar(forme === "ronde" ? rayon : rayon / mediane.dot(normale));
     for (let j = 0; j < sections; j++) {
       const angle = j * 2 * Math.PI / sections;
       const cosinus = Math.cos(angle);
       positions.push(
         centre.x + mediane.x * cosinus * (colonne ? l / d : 1),
-        r * Math.sin(angle),
+        rayon * Math.sin(angle),
         Math.max(0, centre.y + mediane.y * cosinus),
       );
       if (i > 0) {
@@ -151,6 +160,13 @@ export function creerArcheParametrique(
   }
   const contour = new THREE.BufferGeometry();
   contour.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+  if (inverse) {
+    contour.scale(-1, 1, 1);
+    // La réflexion inverse l’ordre des sommets de chaque face.
+    for (let i = 0; i < indices.length; i += 3) {
+      [indices[i + 1], indices[i + 2]] = [indices[i + 2], indices[i + 1]];
+    }
+  }
   contour.setIndex(indices);
   contour.computeVertexNormals();
   const portique = new THREE.Mesh(contour, materiaux);

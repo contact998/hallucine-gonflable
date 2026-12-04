@@ -1,9 +1,9 @@
 import { panCoupe } from "./archePlan.js";
 /** Axe du boudin, en mètres, centré en largeur et posé sur le sol. */
-export function axeArcheParametrique(forme, l, h, d, { anglesDroits, longueurPiedsM }) {
+export function axeArcheParametrique(forme, l, h, d, { anglesDroits, longueurPiedsM, rayonHorizontal = d / 2 }) {
     const r = d / 2;
     const x = l / 2 - r;
-    const sommet = h - r;
+    const sommet = h - rayonHorizontal;
     if (forme === "ronde") {
         const segments = 48;
         return Array.from({ length: segments + 1 }, (_, i) => {
@@ -26,7 +26,7 @@ export function axeArcheParametrique(forme, l, h, d, { anglesDroits, longueurPie
     // Intersection du biseau médian avec les axes du montant et du bandeau.
     const retrait = panCoupe(forme, l, h, d) + r * (Math.SQRT2 - 1);
     const xBandeau = l / 2 - retrait;
-    const zBiseau = h - retrait;
+    const zBiseau = sommet + r - retrait;
     const debut = [[-x, bas], [-x, zBiseau], [-xBandeau, sommet]];
     if (forme === "demi")
         return [...debut, [l / 2, sommet]];

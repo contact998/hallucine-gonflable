@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { Box3, Vector3, MeshStandardMaterial } from "three";
+import { Box3, Mesh, Vector3, MeshStandardMaterial } from "three";
 import { creerArcheParametrique } from "./archeGlb.js";
 import { calerArche, archeModelisee, archeVue3dDisponible, ARCHE_FORMES_MODELISEES, type MesuresArche } from "./arche.js";
 
@@ -90,6 +90,26 @@ describe("dimensions des arches paramétriques", () => {
     expect(taille.y).toBeCloseTo(longueurPiedsM ?? d, 4);
     expect(taille.z).toBeCloseTo(h, 4);
     expect(modele.children).toHaveLength(longueurPiedsM ? 3 : 1);
+  });
+
+  it.each([false, true])("dessine le montant et la barre à leur diamètre, montant à droite : %s", montantDroite => {
+    const materiaux = Array.from({ length: 3 }, () => new MeshStandardMaterial());
+    const modele = creerArcheParametrique(
+      "demi", { largeurM: 2.5, hauteurM: 3, profondeurM: 0.75 }, materiaux,
+      { anglesDroits: false, diametreHorizontalM: 0.5, montantDroite },
+    );
+    const taille = new Box3().setFromObject(modele).getSize(new Vector3());
+    expect(taille.x).toBeCloseTo(2.5);
+    expect(taille.z).toBeCloseTo(3);
+    const position = (modele.children[0] as Mesh).geometry.getAttribute("position");
+    const tube = Array.from({ length: position.count }, (_, i) => new Vector3().fromBufferAttribute(position, i));
+    const montant = new Box3().setFromPoints(tube.filter(p => p.z < 0.01));
+    const barre = new Box3().setFromPoints(tube.filter(p => Math.abs(p.x - (montantDroite ? -1.25 : 1.25)) < 0.0001 && p.z > 2.45));
+    expect(montant.max.y - montant.min.y).toBeCloseTo(0.75);
+    expect(barre.max.y - barre.min.y).toBeCloseTo(0.5);
+    expect(barre.max.z - barre.min.z).toBeCloseTo(0.5);
+    expect(montant.getCenter(new Vector3()).x).toBeCloseTo(montantDroite ? 0.875 : -0.875);
+    materiaux.forEach(m => m.dispose());
   });
 
   it("demande la longueur catalogue pour l’arche à pieds", () => {
